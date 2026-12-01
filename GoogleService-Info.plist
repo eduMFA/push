@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>io.edumfa.app</string>
+	<string>io.edumfa.push</string>
 	<key>PROJECT_ID</key>
 	<string>edumfa-5b429</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:1025987636042:ios:203e15b8068f2ac6316fb3</string>
+	<string>1:1025987636042:ios:e20c57f931903c6a316fb3</string>
 </dict>
 </plist>

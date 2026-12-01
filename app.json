@@ -11,7 +11,7 @@
     "ios": {
       "icon": "./assets/app-icons/edumfa.icon",
       "supportsTablet": false,
-      "bundleIdentifier": "io.edumfa.app",
+      "bundleIdentifier": "io.edumfa.push",
       "userInterfaceStyle": "automatic",
       "config": {
         "usesNonExemptEncryption": false
@@ -31,7 +31,7 @@
         "monochromeImage": "./assets/app-icons/icon-monochrome-android.png"
       },
       "userInterfaceStyle": "automatic",
-      "package": "io.edumfa.app",
+      "package": "io.edumfa.push",
       "softwareKeyboardLayoutMode": "resize",
       "googleServicesFile": "./google-services.json"
     },
