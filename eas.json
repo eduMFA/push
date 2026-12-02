@@ -46,7 +46,7 @@
         "track": "beta"
       },
       "ios": {
-        "ascAppId": "6762263407"
+        "ascAppId": "6841924485"
       }
     },
     "production": {
@@ -54,7 +54,7 @@
         "track": "production"
       },
       "ios": {
-        "ascAppId": "6762263407"
+        "ascAppId": "6841924485"
       }
     }
   }
