@@ -8,7 +8,8 @@ import { Radii, Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useTokenPollOnly } from "@/hooks/use-token-poll-only";
 import { useActivityStore } from "@/stores/activity";
-import { ActivityType, type Activity } from "@/types/activity";
+import { ActivityRow } from "@/components/activity-row";
+import { Link } from "expo-router";
 import {
   PushTokenRefreshStatus,
   PushTokenRolloutState,
@@ -18,8 +19,8 @@ import ForwardMediaSymbol from "@expo/material-symbols/forward_media.xml";
 import { Button, Host, Icon, Row, Text } from "@expo/ui";
 import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
-import { memo, useCallback, useMemo, useState } from "react";
-import { Alert, StyleSheet, View, type ColorValue } from "react-native";
+import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import {
   formatTimestamp,
   getRolloutFailureDetails,
@@ -28,7 +29,7 @@ import {
   refreshErrorMessages,
 } from "./token-detail-utils";
 
-const ACTIVITY_PAGE_SIZE = 20;
+const ACTIVITY_PREVIEW_SIZE = 5;
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -47,69 +48,6 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const ActivityRow = memo(function ActivityRow({
-  activity,
-}: {
-  activity: Activity;
-}) {
-  const { t } = useLingui();
-  const theme = useTheme();
-  const content = {
-    [ActivityType.EnrollmentStarted]: {
-      label: t`Enrollment started`,
-      color: theme.branding,
-    },
-    [ActivityType.EnrollmentCompleted]: {
-      label: t`Enrollment completed`,
-      color: theme.successBar,
-    },
-    [ActivityType.EnrollmentFailed]: {
-      label: t`Enrollment failed`,
-      color: theme.error,
-    },
-    [ActivityType.PushReceived]: {
-      label: t`Push request received`,
-      color: theme.branding,
-    },
-    [ActivityType.PushApproved]: {
-      label: t`Push request approved`,
-      color: theme.successBar,
-    },
-    [ActivityType.PushDenied]: {
-      label: t`Push request denied`,
-      color: theme.error,
-    },
-  } satisfies Record<ActivityType, { label: string; color: ColorValue }>;
-  const event = content[activity.type];
-  const timestamp = new Date(activity.timestamp).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-
-  return (
-    <View style={styles.activityRow}>
-      <View style={[styles.activityDot, { backgroundColor: event.color }]} />
-      <View style={styles.activityContent}>
-        <ThemedText fontSize={Typography.fontSize14} fontWeight="semiBold">
-          {event.label}
-        </ThemedText>
-        {activity.title ? (
-          <ThemedText
-            themeColor="textSecondary"
-            fontSize={Typography.fontSize12}
-            numberOfLines={1}
-          >
-            {activity.title}
-          </ThemedText>
-        ) : null}
-        <ThemedText themeColor="textSecondary" fontSize={Typography.fontSize12}>
-          {timestamp}
-        </ThemedText>
-      </View>
-    </View>
-  );
-});
-
 export function TokenOverviewContent({
   token,
   onRetryRollout,
@@ -121,22 +59,12 @@ export function TokenOverviewContent({
   const theme = useTheme();
   const pollOnly = useTokenPollOnly(token);
   const allActivities = useActivityStore((state) => state.activities);
-  const clearTokenActivities = useActivityStore(
-    (state) => state.clearTokenActivities,
-  );
-  const [page, setPage] = useState(0);
   const activities = useMemo(
-    () => allActivities.filter((activity) => activity.tokenId === token.id),
+    () =>
+      allActivities
+        .filter((activity) => activity.tokenId === token.id)
+        .slice(0, ACTIVITY_PREVIEW_SIZE),
     [allActivities, token.id],
-  );
-  const pageCount = Math.max(
-    1,
-    Math.ceil(activities.length / ACTIVITY_PAGE_SIZE),
-  );
-  const currentPage = Math.min(page, pageCount - 1);
-  const visibleActivities = activities.slice(
-    currentPage * ACTIVITY_PAGE_SIZE,
-    (currentPage + 1) * ACTIVITY_PAGE_SIZE,
   );
   const isRolloutFailed = PushTokenRolloutState.isFailed(token.rolloutState);
   const rolloutFailureDetails = getRolloutFailureDetails(token.rolloutState);
@@ -153,23 +81,6 @@ export function TokenOverviewContent({
       networkMessage: i18n._(refreshErrorMessages.networkMessage),
     },
   );
-  const confirmClearActivityLog = useCallback(() => {
-    Alert.alert(
-      t`Clear activity log?`,
-      t`This permanently removes all activity for this token.`,
-      [
-        { text: t`Cancel`, style: "cancel" },
-        {
-          text: t`Clear`,
-          style: "destructive",
-          onPress: () => {
-            clearTokenActivities(token.id);
-            setPage(0);
-          },
-        },
-      ],
-    );
-  }, [clearTokenActivities, t, token.id]);
 
   return (
     <>
@@ -305,84 +216,34 @@ export function TokenOverviewContent({
       </View>
 
       <View style={styles.section}>
-        <View style={styles.activityHeader}>
-          <ThemedText fontSize={Typography.fontSize18} fontWeight="bold">
-            {t`Activity Log`}
-          </ThemedText>
-          {activities.length > 0 ? (
-            <ThemedPressable
-              accessibilityRole="button"
-              onPress={confirmClearActivityLog}
-              style={({ pressed }) => [
-                styles.clearActivityButton,
-                { opacity: pressed ? 0.65 : 1 },
-              ]}
-              type="errorBackground"
-            >
-              <ThemedText
-                fontSize={Typography.fontSize12}
-                fontWeight="semiBold"
-                themeColor="error"
-              >
-                {t`Clear`}
-              </ThemedText>
-            </ThemedPressable>
-          ) : null}
-        </View>
+        <ThemedText
+          fontSize={Typography.fontSize18}
+          fontWeight="bold"
+        >{t`Activity Log`}</ThemedText>
         <ThemedView type="backgroundSecondary" style={styles.activityCard}>
           {activities.length > 0 ? (
             <>
-              {visibleActivities.map((activity) => (
+              {activities.map((activity) => (
                 <ActivityRow key={activity.id} activity={activity} />
               ))}
-              {pageCount > 1 ? (
-                <View style={styles.activityPagination}>
-                  <ThemedPressable
-                    accessibilityRole="button"
-                    disabled={currentPage === 0}
-                    onPress={() => setPage(currentPage - 1)}
-                    style={[
-                      styles.showOlderButton,
-                      currentPage === 0 && styles.disabledButton,
-                    ]}
-                    type="fill"
-                  >
-                    <ThemedText
-                      fontSize={Typography.fontSize14}
-                    >{t`Newer`}</ThemedText>
-                  </ThemedPressable>
+              <Link
+                href={{
+                  pathname: "/token/activity",
+                  params: { tokenId: token.id },
+                }}
+                asChild
+              >
+                <ThemedPressable
+                  accessibilityRole="link"
+                  style={styles.viewAllButton}
+                  type="fill"
+                >
                   <ThemedText
-                    fontSize={Typography.fontSize12}
-                    themeColor="textSecondary"
-                  >
-                    {currentPage + 1} / {pageCount}
-                  </ThemedText>
-                  <ThemedPressable
-                    accessibilityRole="button"
-                    disabled={currentPage === pageCount - 1}
-                    onPress={() => setPage(currentPage + 1)}
-                    style={({ pressed }) => [
-                      styles.showOlderButton,
-                      {
-                        opacity:
-                          currentPage === pageCount - 1
-                            ? 0.4
-                            : pressed
-                              ? 0.65
-                              : 1,
-                      },
-                    ]}
-                    type="fill"
-                  >
-                    <ThemedText
-                      fontSize={Typography.fontSize14}
-                      fontWeight="semiBold"
-                    >
-                      {t`Older`}
-                    </ThemedText>
-                  </ThemedPressable>
-                </View>
-              ) : null}
+                    fontSize={Typography.fontSize14}
+                    fontWeight="semiBold"
+                  >{t`View all activity`}</ThemedText>
+                </ThemedPressable>
+              </Link>
             </>
           ) : (
             <View style={styles.auditPlaceholder}>
@@ -412,32 +273,6 @@ const styles = StyleSheet.create({
     borderRadius: Radii.xl,
     paddingHorizontal: Spacing.lg,
   },
-  activityContent: {
-    flex: 1,
-    gap: Spacing.xxs,
-  },
-  activityDot: {
-    borderRadius: 5,
-    height: 10,
-    marginTop: Spacing.xs,
-    width: 10,
-  },
-  activityHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  activityPagination: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: Spacing.sm,
-    justifyContent: "space-between",
-  },
-  activityRow: {
-    flexDirection: "row",
-    gap: Spacing.md,
-    paddingVertical: Spacing.md,
-  },
   auditDescription: {
     lineHeight: 20,
     marginTop: Spacing.xs,
@@ -448,12 +283,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     minHeight: 132,
     padding: Spacing.xl,
-  },
-  clearActivityButton: {
-    alignItems: "center",
-    borderRadius: Radii.pill,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
   },
   deliveryDescription: {
     lineHeight: 20,
@@ -473,9 +302,6 @@ const styles = StyleSheet.create({
   detailsCard: {
     borderRadius: Radii.xl,
     paddingHorizontal: Spacing.lg,
-  },
-  disabledButton: {
-    opacity: 0.4,
   },
   hero: {
     alignItems: "center",
@@ -508,14 +334,14 @@ const styles = StyleSheet.create({
   serverErrorMessage: {
     lineHeight: 20,
   },
-  showOlderButton: {
+  statusMeta: {
+    marginTop: Spacing.md,
+  },
+  viewAllButton: {
     alignItems: "center",
     borderRadius: Radii.lg,
     marginBottom: Spacing.lg,
     marginTop: Spacing.sm,
     padding: Spacing.md,
-  },
-  statusMeta: {
-    marginTop: Spacing.md,
   },
 });
