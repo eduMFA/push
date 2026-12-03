@@ -1,4 +1,6 @@
 import type { PushRequest } from "@/types/push-request";
+import { useActivityStore } from "@/stores/activity";
+import { ActivityType } from "@/types/activity";
 import { PushRequestStatus } from "@/types/push-request";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
@@ -34,6 +36,14 @@ export const usePushRequestStore = create(
         );
         if (!requestExists) {
           set({ pushRequests: [...existingRequests, request] });
+          useActivityStore.getState().addActivity({
+            id: `received-${request.serial}-${request.id}`,
+            tokenId: request.serial,
+            type: ActivityType.PushReceived,
+            timestamp: Date.now(),
+            pushRequestId: request.id,
+            title: request.title || undefined,
+          });
           return true;
         }
 
@@ -42,10 +52,28 @@ export const usePushRequestStore = create(
 
       updatePushRequestStatus: (id: string, status: PushRequestStatus) => {
         const existingRequests = get().pushRequests;
+        const request = existingRequests.find((item) => item.id === id);
+        if (!request || request.status !== PushRequestStatus.Pending) return;
         const updatedRequests = existingRequests.map((r) =>
           r.id === id ? { ...r, status } : r,
         );
         set({ pushRequests: updatedRequests });
+        if (
+          status === PushRequestStatus.Accepted ||
+          status === PushRequestStatus.Declined
+        ) {
+          useActivityStore.getState().addActivity({
+            id: `response-${request.serial}-${request.id}`,
+            tokenId: request.serial,
+            type:
+              status === PushRequestStatus.Accepted
+                ? ActivityType.PushApproved
+                : ActivityType.PushDenied,
+            timestamp: Date.now(),
+            pushRequestId: request.id,
+            title: request.title || undefined,
+          });
+        }
       },
 
       removePushRequest: (id: string) => {

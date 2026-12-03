@@ -25,13 +25,17 @@ msgstr "About"
 msgid "Accept"
 msgstr "Accept"
 
-#: src/app/index.tsx:604
-#: src/app/index.tsx:667
-#: src/app/index.tsx:669
+#: src/components/token-detail/token-overview-content.tsx:310
+msgid "Activity Log"
+msgstr "Activity Log"
+
+#: src/app/index.tsx:612
+#: src/app/index.tsx:675
+#: src/app/index.tsx:677
 msgid "Add token"
 msgstr "Add token"
 
-#: src/app/index.tsx:639
+#: src/app/index.tsx:647
 msgid "Add your first eduMFA Push token to approve sign-ins securely from this device."
 msgstr "Add your first eduMFA Push token to approve sign-ins securely from this device."
 
@@ -79,6 +83,7 @@ msgstr "By sending feedback, you agree to the processing of your data under our 
 msgid "Camera access is turned off"
 msgstr "Camera access is turned off"
 
+#: src/components/token-detail/token-overview-content.tsx:161
 #: src/hooks/use-delete-token-confirmation.ts:20
 msgid "Cancel"
 msgstr "Cancel"
@@ -94,6 +99,15 @@ msgstr "Check requests in the app"
 #: src/components/onboarding-sequence.tsx:135
 msgid "Choose whether to share anonymous crash and error reports."
 msgstr "Choose whether to share anonymous crash and error reports."
+
+#: src/components/token-detail/token-overview-content.tsx:163
+#: src/components/token-detail/token-overview-content.tsx:327
+msgid "Clear"
+msgstr "Clear"
+
+#: src/components/token-detail/token-overview-content.tsx:158
+msgid "Clear activity log?"
+msgstr "Clear activity log?"
 
 #: src/components/feedback-form.android.tsx:118
 #: src/components/feedback-form.ios.tsx:86
@@ -146,7 +160,7 @@ msgstr "Delete token"
 msgid "Deny"
 msgstr "Deny"
 
-#: src/components/token-detail/token-overview-content.tsx:168
+#: src/components/token-detail/token-overview-content.tsx:272
 msgid "Details"
 msgstr "Details"
 
@@ -185,12 +199,12 @@ msgstr "Email (optional)"
 msgid "Enable camera access in Settings to scan QR codes."
 msgstr "Enable camera access in Settings to scan QR codes."
 
-#: src/app/index.tsx:767
+#: src/app/index.tsx:775
 #: src/components/onboarding-sequence/step-actions.tsx:214
 msgid "Enable notifications"
 msgstr "Enable notifications"
 
-#: src/app/index.tsx:788
+#: src/app/index.tsx:796
 msgid "Enable notifications to receive push approval requests on this device."
 msgstr "Enable notifications to receive push approval requests on this device."
 
@@ -198,13 +212,25 @@ msgstr "Enable notifications to receive push approval requests on this device."
 msgid "Enrolled"
 msgstr "Enrolled"
 
+#: src/components/token-detail/token-overview-content.tsx:63
+msgid "Enrollment completed"
+msgstr "Enrollment completed"
+
 #: src/services/token-rollout.ts:106
 msgid "Enrollment expired. Scan a new enrollment QR code."
 msgstr "Enrollment expired. Scan a new enrollment QR code."
 
+#: src/components/token-detail/token-overview-content.tsx:67
+msgid "Enrollment failed"
+msgstr "Enrollment failed"
+
 #: src/components/token-detail/token-detail-utils.ts:60
 msgid "Enrollment response failed"
 msgstr "Enrollment response failed"
+
+#: src/components/token-detail/token-overview-content.tsx:59
+msgid "Enrollment started"
+msgstr "Enrollment started"
 
 #: src/app/token/[tokenId].tsx:130
 msgid "Enter a label for this token."
@@ -308,7 +334,7 @@ msgstr "Label required"
 msgid "Language"
 msgstr "Language"
 
-#: src/components/token-detail/token-overview-content.tsx:160
+#: src/components/token-detail/token-overview-content.tsx:264
 msgid "Last failed"
 msgstr "Last failed"
 
@@ -343,15 +369,23 @@ msgstr "Name and email are optional. They allow us to contact you with follow-up
 msgid "Never miss a sign-in request"
 msgstr "Never miss a sign-in request"
 
+#: src/components/token-detail/token-overview-content.tsx:352
+msgid "Newer"
+msgstr "Newer"
+
+#: src/components/token-detail/token-overview-content.tsx:393
+msgid "No interactions yet"
+msgstr "No interactions yet"
+
 #: src/hooks/use-handle-token-uri.ts:35
 msgid "No QR code found"
 msgstr "No QR code found"
 
-#: src/app/index.tsx:730
+#: src/app/index.tsx:738
 msgid "No tokens found"
 msgstr "No tokens found"
 
-#: src/app/index.tsx:631
+#: src/app/index.tsx:639
 msgid "No tokens yet"
 msgstr "No tokens yet"
 
@@ -366,7 +400,7 @@ msgstr "Not now"
 msgid "Notifications"
 msgstr "Notifications"
 
-#: src/app/index.tsx:783
+#: src/app/index.tsx:791
 msgid "Notifications are disabled"
 msgstr "Notifications are disabled"
 
@@ -374,12 +408,12 @@ msgstr "Notifications are disabled"
 msgid "Notifications are enabled"
 msgstr "Notifications are enabled"
 
-#: src/app/index.tsx:782
+#: src/app/index.tsx:790
 #: src/components/onboarding-sequence/step-actions.tsx:136
 msgid "Notifications aren't ready yet"
 msgstr "Notifications aren't ready yet"
 
-#: src/app/index.tsx:787
+#: src/app/index.tsx:795
 msgid "Notifications couldn't be set up. Check your connection and device settings, then tap to try again. You can still open the app to check for requests."
 msgstr "Notifications couldn't be set up. Check your connection and device settings, then tap to try again. You can still open the app to check for requests."
 
@@ -387,11 +421,15 @@ msgstr "Notifications couldn't be set up. Check your connection and device setti
 msgid "Notifications couldn't be set up. Check your connection and device settings, then try again. You can still open the app to check for requests."
 msgstr "Notifications couldn't be set up. Check your connection and device settings, then try again. You can still open the app to check for requests."
 
+#: src/components/token-detail/token-overview-content.tsx:381
+msgid "Older"
+msgstr "Older"
+
 #: src/components/push-request-popup.tsx:264
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Only approve if you started this sign-in. If you are unsure, deny it."
 
-#: src/app/index.tsx:768
+#: src/app/index.tsx:776
 #: src/components/onboarding-sequence/step-actions.tsx:194
 msgid "Open notification settings"
 msgstr "Open notification settings"
@@ -434,7 +472,7 @@ msgid "Please describe your feedback."
 msgstr "Please describe your feedback."
 
 #: src/components/poll-only-icon.tsx:13
-#: src/components/token-detail/token-overview-content.tsx:186
+#: src/components/token-detail/token-overview-content.tsx:290
 msgid "Poll only"
 msgstr "Poll only"
 
@@ -456,16 +494,28 @@ msgstr "Privacy policy"
 msgid "Project website"
 msgstr "Project website"
 
+#: src/components/token-detail/token-overview-content.tsx:75
+msgid "Push request approved"
+msgstr "Push request approved"
+
+#: src/components/token-detail/token-overview-content.tsx:79
+msgid "Push request denied"
+msgstr "Push request denied"
+
+#: src/components/token-detail/token-overview-content.tsx:71
+msgid "Push request received"
+msgstr "Push request received"
+
 #: src/components/token-add/upload-qr-code-button.tsx:70
 msgid "QR code scanner"
 msgstr "QR code scanner"
 
-#: src/components/token-detail/token-overview-content.tsx:131
+#: src/components/token-detail/token-overview-content.tsx:235
 #: src/components/token-list-item.tsx:252
 msgid "Refresh failed"
 msgstr "Refresh failed"
 
-#: src/app/index.tsx:799
+#: src/app/index.tsx:807
 msgid "Refreshing..."
 msgstr "Refreshing..."
 
@@ -477,11 +527,11 @@ msgstr "Registering public key"
 msgid "Registration failed"
 msgstr "Registration failed"
 
-#: src/components/token-detail/token-overview-content.tsx:178
+#: src/components/token-detail/token-overview-content.tsx:282
 msgid "Request delivery"
 msgstr "Request delivery"
 
-#: src/components/token-detail/token-overview-content.tsx:194
+#: src/components/token-detail/token-overview-content.tsx:298
 msgid "Requests are checked when you open the app or refresh the token list."
 msgstr "Requests are checked when you open the app or refresh the token list."
 
@@ -494,9 +544,9 @@ msgid "Response parsing failed"
 msgstr "Response parsing failed"
 
 #: src/app/index.tsx:295
-#: src/components/token-detail/token-overview-content.tsx:108
-#: src/components/token-detail/token-overview-content.tsx:118
-#: src/components/token-detail/token-overview-content.tsx:120
+#: src/components/token-detail/token-overview-content.tsx:212
+#: src/components/token-detail/token-overview-content.tsx:222
+#: src/components/token-detail/token-overview-content.tsx:224
 msgid "Retry Rollout"
 msgstr "Retry Rollout"
 
@@ -529,8 +579,8 @@ msgstr "Save"
 msgid "Search Authenticator Apps"
 msgstr "Search Authenticator Apps"
 
-#: src/app/index.tsx:465
-#: src/app/index.tsx:536
+#: src/app/index.tsx:473
+#: src/app/index.tsx:544
 msgid "Search tokens"
 msgstr "Search tokens"
 
@@ -544,11 +594,11 @@ msgstr "Send anonymized crash and error diagnostics"
 msgid "Send feedback"
 msgstr "Send feedback"
 
-#: src/components/token-detail/token-overview-content.tsx:198
+#: src/components/token-detail/token-overview-content.tsx:302
 msgid "Serial"
 msgstr "Serial"
 
-#: src/components/token-detail/token-overview-content.tsx:143
+#: src/components/token-detail/token-overview-content.tsx:247
 msgid "Server message"
 msgstr "Server message"
 
@@ -572,7 +622,7 @@ msgstr "Share anonymous reports"
 msgid "Sign-in requests may go unnoticed"
 msgstr "Sign-in requests may go unnoticed"
 
-#: src/components/token-detail/token-overview-content.tsx:171
+#: src/components/token-detail/token-overview-content.tsx:275
 msgid "Status"
 msgstr "Status"
 
@@ -614,6 +664,10 @@ msgstr "Theme"
 msgid "This device can't receive push notifications. Open eduMFA Push when signing in, or pull down to check for requests."
 msgstr "This device can't receive push notifications. Open eduMFA Push when signing in, or pull down to check for requests."
 
+#: src/components/token-detail/token-overview-content.tsx:159
+msgid "This permanently removes all activity for this token."
+msgstr "This permanently removes all activity for this token."
+
 #: src/components/token-detail/token-detail-utils.ts:21
 msgid "This token could not be refreshed because the push service could not be reached. Check your connection or try again later."
 msgstr "This token could not be refreshed because the push service could not be reached. Check your connection or try again later."
@@ -634,16 +688,20 @@ msgstr "This token did not finish enrollment and cannot receive push requests un
 msgid "Token"
 msgstr "Token"
 
-#: src/components/token-detail/token-overview-content.tsx:199
+#: src/components/token-detail/token-overview-content.tsx:400
+msgid "Token approvals, denials, push requests, and enrollment activity will appear here."
+msgstr "Token approvals, denials, push requests, and enrollment activity will appear here."
+
+#: src/components/token-detail/token-overview-content.tsx:303
 msgid "Token version"
 msgstr "Token version"
 
-#: src/app/index.tsx:765
+#: src/app/index.tsx:773
 #: src/components/onboarding-sequence/step-actions.tsx:145
 msgid "Try again"
 msgstr "Try again"
 
-#: src/app/index.tsx:737
+#: src/app/index.tsx:745
 msgid "Try another token name, issuer, or serial number."
 msgstr "Try another token name, issuer, or serial number."
 

@@ -18,7 +18,7 @@ import ForwardMediaSymbol from "@expo/material-symbols/forward_media.xml";
 import { Button, Host, Icon, Row, Text } from "@expo/ui";
 import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
-import { useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { Alert, StyleSheet, View, type ColorValue } from "react-native";
 import {
   formatTimestamp,
@@ -47,7 +47,11 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ActivityRow({ activity }: { activity: Activity }) {
+const ActivityRow = memo(function ActivityRow({
+  activity,
+}: {
+  activity: Activity;
+}) {
   const { t } = useLingui();
   const theme = useTheme();
   const content = {
@@ -104,7 +108,7 @@ function ActivityRow({ activity }: { activity: Activity }) {
       </View>
     </View>
   );
-}
+});
 
 export function TokenOverviewContent({
   token,
@@ -120,14 +124,20 @@ export function TokenOverviewContent({
   const clearTokenActivities = useActivityStore(
     (state) => state.clearTokenActivities,
   );
-  const [visibleActivityCount, setVisibleActivityCount] =
-    useState(ACTIVITY_PAGE_SIZE);
+  const [page, setPage] = useState(0);
   const activities = useMemo(
     () => allActivities.filter((activity) => activity.tokenId === token.id),
     [allActivities, token.id],
   );
-  const visibleActivities = activities.slice(0, visibleActivityCount);
-  const hasOlderActivities = visibleActivities.length < activities.length;
+  const pageCount = Math.max(
+    1,
+    Math.ceil(activities.length / ACTIVITY_PAGE_SIZE),
+  );
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleActivities = activities.slice(
+    currentPage * ACTIVITY_PAGE_SIZE,
+    (currentPage + 1) * ACTIVITY_PAGE_SIZE,
+  );
   const isRolloutFailed = PushTokenRolloutState.isFailed(token.rolloutState);
   const rolloutFailureDetails = getRolloutFailureDetails(token.rolloutState);
   const rolloutStateLabel = getRolloutStateLabel(token.rolloutState);
@@ -154,7 +164,7 @@ export function TokenOverviewContent({
           style: "destructive",
           onPress: () => {
             clearTokenActivities(token.id);
-            setVisibleActivityCount(ACTIVITY_PAGE_SIZE);
+            setPage(0);
           },
         },
       ],
@@ -325,27 +335,53 @@ export function TokenOverviewContent({
               {visibleActivities.map((activity) => (
                 <ActivityRow key={activity.id} activity={activity} />
               ))}
-              {hasOlderActivities ? (
-                <ThemedPressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    setVisibleActivityCount((count) =>
-                      Math.min(count + ACTIVITY_PAGE_SIZE, activities.length),
-                    )
-                  }
-                  style={({ pressed }) => [
-                    styles.showOlderButton,
-                    { opacity: pressed ? 0.65 : 1 },
-                  ]}
-                  type="fill"
-                >
-                  <ThemedText
-                    fontSize={Typography.fontSize14}
-                    fontWeight="semiBold"
+              {pageCount > 1 ? (
+                <View style={styles.activityPagination}>
+                  <ThemedPressable
+                    accessibilityRole="button"
+                    disabled={currentPage === 0}
+                    onPress={() => setPage(currentPage - 1)}
+                    style={[
+                      styles.showOlderButton,
+                      currentPage === 0 && styles.disabledButton,
+                    ]}
+                    type="fill"
                   >
-                    {t`Show older activity`}
+                    <ThemedText
+                      fontSize={Typography.fontSize14}
+                    >{t`Newer`}</ThemedText>
+                  </ThemedPressable>
+                  <ThemedText
+                    fontSize={Typography.fontSize12}
+                    themeColor="textSecondary"
+                  >
+                    {currentPage + 1} / {pageCount}
                   </ThemedText>
-                </ThemedPressable>
+                  <ThemedPressable
+                    accessibilityRole="button"
+                    disabled={currentPage === pageCount - 1}
+                    onPress={() => setPage(currentPage + 1)}
+                    style={({ pressed }) => [
+                      styles.showOlderButton,
+                      {
+                        opacity:
+                          currentPage === pageCount - 1
+                            ? 0.4
+                            : pressed
+                              ? 0.65
+                              : 1,
+                      },
+                    ]}
+                    type="fill"
+                  >
+                    <ThemedText
+                      fontSize={Typography.fontSize14}
+                      fontWeight="semiBold"
+                    >
+                      {t`Older`}
+                    </ThemedText>
+                  </ThemedPressable>
+                </View>
               ) : null}
             </>
           ) : (
@@ -372,14 +408,6 @@ export function TokenOverviewContent({
 }
 
 const styles = StyleSheet.create({
-  deliveryDescription: {
-    lineHeight: 20,
-  },
-  deliveryValue: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: Spacing.xs,
-  },
   activityCard: {
     borderRadius: Radii.xl,
     paddingHorizontal: Spacing.lg,
@@ -397,6 +425,12 @@ const styles = StyleSheet.create({
   activityHeader: {
     alignItems: "center",
     flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  activityPagination: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: Spacing.sm,
     justifyContent: "space-between",
   },
   activityRow: {
@@ -421,6 +455,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
   },
+  deliveryDescription: {
+    lineHeight: 20,
+  },
+  deliveryValue: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: Spacing.xs,
+  },
   detailRow: {
     gap: Spacing.xs,
     paddingVertical: Spacing.md,
@@ -431,6 +473,9 @@ const styles = StyleSheet.create({
   detailsCard: {
     borderRadius: Radii.xl,
     paddingHorizontal: Spacing.lg,
+  },
+  disabledButton: {
+    opacity: 0.4,
   },
   hero: {
     alignItems: "center",

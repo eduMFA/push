@@ -44,6 +44,22 @@ export const useActivityStore = create(
     {
       name: "activity-storage",
       storage: createJSONStorage(() => AsyncStorage),
+      // Push delivery can race AsyncStorage hydration at startup. Preserve both.
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<ActivityState> | undefined;
+        const entries = new Map(
+          [...(saved?.activities ?? []), ...current.activities].map((entry) => [
+            entry.id,
+            entry,
+          ]),
+        );
+        return {
+          ...current,
+          activities: [...entries.values()]
+            .sort((left, right) => right.timestamp - left.timestamp)
+            .slice(0, MAX_ACTIVITIES),
+        };
+      },
     },
   ),
 );
