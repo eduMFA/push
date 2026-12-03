@@ -76,6 +76,7 @@ export function OnboardingSequence() {
   const {
     checkPermissions: checkNotificationPermission,
     hasPermission: hasNotificationPermission,
+    isPushUnavailable,
     needsPermissionRequest,
     permissionStatus: notificationPermissionStatus,
     pushCapability,
@@ -102,8 +103,6 @@ export function OnboardingSequence() {
     (width - Spacing.xl * 4) / VISUAL_CONTENT_WIDTH,
   );
   const colorScheme = (useColorScheme() ?? "light") as "light" | "dark";
-  const pushUnavailable =
-    pushCapability !== null && pushCapability !== "supported";
   const steps = useMemo<OnboardingStep[]>(
     () => [
       {
@@ -120,10 +119,10 @@ export function OnboardingSequence() {
       {
         id: "notifications",
         kicker: t`Notifications`,
-        title: pushUnavailable
+        title: isPushUnavailable
           ? t`Approve sign-ins in the app`
           : t`Never miss a sign-in request`,
-        body: pushUnavailable
+        body: isPushUnavailable
           ? t`You can still approve sign-ins on this device, even without push notifications.`
           : t`Get notified when a sign-in needs your approval.`,
         accent: onboardingStepAccents[1],
@@ -136,7 +135,7 @@ export function OnboardingSequence() {
         accent: onboardingStepAccents[2],
       },
     ],
-    [t, pushUnavailable],
+    [t, isPushUnavailable],
   );
   const stepAccentColors = useMemo(
     () => steps.map((item) => item.accent[colorScheme]),
@@ -147,7 +146,7 @@ export function OnboardingSequence() {
   const screenProgress = useSharedValue(0);
   const shouldBlockNotificationAdvance =
     stepIndex === 1 &&
-    (pushCapability === null || pushCapability === "supported") &&
+    !isPushUnavailable &&
     isNotificationPermissionPending(notificationPermissionStatus);
   const slideDistance = width + ONBOARDING_PANEL_GAP;
 
@@ -470,7 +469,7 @@ export function OnboardingSequence() {
                             <VisualCardContent
                               accentColor={contentAccentColor}
                               index={contentStepIndex}
-                              pushUnavailable={pushUnavailable}
+                              pushUnavailable={isPushUnavailable}
                             />
                           )}
                         </View>

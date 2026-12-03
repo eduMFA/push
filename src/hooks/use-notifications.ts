@@ -22,9 +22,7 @@ import * as Notifications from "expo-notifications";
 import { useCallback, useEffect } from "react";
 import { useChallengePolling } from "./use-challenge-polling";
 
-export type { NotificationAction } from "@/types/notification";
-
-export type NotificationActionHandler = (
+type NotificationActionHandler = (
   action: NotificationAction,
   pushRequest: PushRequest,
 ) => void;
@@ -32,9 +30,7 @@ export type NotificationActionHandler = (
 const handledNotificationResponseKeys = new Set<string>();
 
 export function useNotificationStatus() {
-  const fcmToken = useNotificationStore((state) => state.fcmToken);
   const isInitialized = useNotificationStore((state) => state.isInitialized);
-  const isInitializing = useNotificationStore((state) => state.isInitializing);
   const permissionStatus = useNotificationStore(
     (state) => state.permissionStatus,
   );
@@ -42,42 +38,38 @@ export function useNotificationStatus() {
   const registrationStatus = useNotificationStore(
     (state) => state.registrationStatus,
   );
-  const initialize = useNotificationStore((state) => state.initialize);
   const checkPermissions = useNotificationStore(
     (state) => state.checkPermissions,
   );
-  const getFcmToken = useNotificationStore((state) => state.getFcmToken);
   const requestPermissions = useNotificationStore(
     (state) => state.requestPermissions,
   );
-  const reset = useNotificationStore((state) => state.reset);
-  const hasPermission = isNotificationPermissionEnabled(permissionStatus);
-  const needsPermissionRequest = isInitialized && registrationStatus === "idle";
-
   return {
     checkPermissions,
-    fcmToken,
-    getFcmToken,
-    hasPermission,
-    initialize,
+    hasPermission: isNotificationPermissionEnabled(permissionStatus),
     isInitialized,
-    isInitializing,
-    needsPermissionRequest,
+    isPushUnavailable:
+      pushCapability !== null && pushCapability !== "supported",
+    needsPermissionRequest: isInitialized && registrationStatus === "idle",
     permissionStatus,
     pushCapability,
     registrationStatus,
     requestPermissions,
-    reset,
   };
 }
 
-export function useNotifications(onAction?: NotificationActionHandler) {
-  const notificationStatus = useNotificationStatus();
-  const canReceivePush = notificationStatus.fcmToken !== null;
+export function useNotifications(onAction: NotificationActionHandler) {
+  const canReceivePush = useNotificationStore(
+    (state) => state.fcmToken !== null,
+  );
   const { pollChallenges } = useChallengePolling();
-
-  const { addPushRequest, getPushRequestByNonce, getPushRequestById } =
-    usePushRequestStore();
+  const addPushRequest = usePushRequestStore((state) => state.addPushRequest);
+  const getPushRequestByNonce = usePushRequestStore(
+    (state) => state.getPushRequestByNonce,
+  );
+  const getPushRequestById = usePushRequestStore(
+    (state) => state.getPushRequestById,
+  );
 
   const handlePushRequest = useCallback(
     async (pushRequest: PushRequest) => {
@@ -164,8 +156,7 @@ export function useNotifications(onAction?: NotificationActionHandler) {
         return;
       }
 
-      // Call the external handler if provided
-      onAction?.(action, pushRequest);
+      onAction(action, pushRequest);
     },
     [
       getPushRequestById,
@@ -228,8 +219,4 @@ export function useNotifications(onAction?: NotificationActionHandler) {
       responseSubscription.remove();
     };
   }, [canReceivePush, handleNotificationAction, handlePushRequest]);
-
-  return {
-    ...notificationStatus,
-  };
 }

@@ -11,7 +11,6 @@ import {
   textContentType,
 } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
-import { useCallback } from "react";
 import { StyleSheet } from "react-native";
 import type { EditableTokenFields } from "@/types/token-detail";
 
@@ -25,13 +24,6 @@ export function TokenEditForm({
   const { t } = useLingui();
   const labelState = useNativeState(fields.label);
 
-  const updateFields = useCallback(
-    (updatedFields: Partial<EditableTokenFields>) => {
-      onChange({ ...fields, ...updatedFields });
-    },
-    [fields, onChange],
-  );
-
   return (
     <Host style={styles.editHost}>
       <Form>
@@ -40,7 +32,7 @@ export function TokenEditForm({
             autoFocus
             text={labelState}
             placeholder={t`Label`}
-            onTextChange={(label) => updateFields({ label })}
+            onTextChange={(label) => onChange({ label })}
             modifiers={[
               autocorrectionDisabled(),
               submitLabel("done"),

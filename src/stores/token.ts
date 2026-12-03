@@ -22,8 +22,10 @@ type TokenState = {
   isRollingOut: (id: string) => boolean;
 };
 
-export const useTokenStore = create(
-  persist<TokenState>(
+type PersistedTokens = Pick<TokenState, "tokens">;
+
+export const useTokenStore = create<TokenState>()(
+  persist<TokenState, [], [], PersistedTokens>(
     (set, get) => ({
       tokens: [],
 
@@ -45,14 +47,14 @@ export const useTokenStore = create(
 
       updateToken: (id: string, newState: Partial<PushToken>) => {
         const existingTokens = get().tokens;
-        if (!existingTokens.some((t) => t.id === id)) {
+        const previous = existingTokens.find((token) => token.id === id);
+        if (!previous) {
           throw new Error("Token not found");
         }
         const updatedTokens = existingTokens.map((t) =>
           t.id === id ? { ...t, ...newState } : t,
         );
         set({ tokens: updatedTokens });
-        const previous = existingTokens.find((token) => token.id === id)!;
         const next = newState.rolloutState;
         if (next !== undefined && next !== previous.rolloutState) {
           const type =
@@ -106,8 +108,7 @@ export const useTokenStore = create(
     {
       name: "token-storage",
       storage: createJSONStorage(() => AsyncStorage),
-      // Don't persist rollout-related functions, only the tokens array
-      partialize: (state) => ({ tokens: state.tokens }) as TokenState,
+      partialize: (state) => ({ tokens: state.tokens }),
       onRehydrateStorage: () => {
         return (state) => {
           // Start pending rollouts after the store has been rehydrated

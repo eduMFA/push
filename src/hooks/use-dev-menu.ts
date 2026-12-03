@@ -3,8 +3,21 @@ import { useActivityStore } from "@/stores/activity";
 import { usePushRequestStore } from "@/stores/push-request";
 import { useSettingsStore } from "@/stores/settings";
 import { ActivityType } from "@/types/activity";
+import type { DevMenuSection } from "@/types/dev-menu";
 import { PushRequestStatus, type PushRequest } from "@/types/push-request";
 import { PushTokenRolloutState, type PushToken } from "@/types/token";
+import AddCircleSymbol from "@expo/material-symbols/add_circle.xml";
+import CancelSymbol from "@expo/material-symbols/cancel.xml";
+import CheckCircleSymbol from "@expo/material-symbols/check_circle.xml";
+import ClearAllSymbol from "@expo/material-symbols/clear_all.xml";
+import CodeSymbol from "@expo/material-symbols/code.xml";
+import DeleteSymbol from "@expo/material-symbols/delete.xml";
+import KeySymbol from "@expo/material-symbols/key.xml";
+import NotificationAddSymbol from "@expo/material-symbols/notification_add.xml";
+import NotificationsSymbol from "@expo/material-symbols/notifications.xml";
+import PlayArrowSymbol from "@expo/material-symbols/play_arrow.xml";
+import RestartAltSymbol from "@expo/material-symbols/restart_alt.xml";
+import SyncSymbol from "@expo/material-symbols/sync.xml";
 import { Alert } from "react-native";
 
 function createSampleTokens(amount: number): PushToken[] {
@@ -28,60 +41,44 @@ function createSampleTokens(amount: number): PushToken[] {
   });
 }
 
-export function useDevMenu() {
+export function useDevMenu(): DevMenuSection[] {
   const { tokens, addToken, deleteToken, updateToken, rolloutToken } =
     useToken();
-  const { addPushRequest, clearPushRequests } = usePushRequestStore();
+  const addPushRequest = usePushRequestStore((state) => state.addPushRequest);
+  const clearPushRequests = usePushRequestStore(
+    (state) => state.clearPushRequests,
+  );
   const addActivity = useActivityStore((state) => state.addActivity);
   const token = tokens[0];
   const tokenActionDisabled = !token;
   const resetOnboarding = useSettingsStore((state) => state.resetOnboarding);
 
-  const updateTokenRolloutState = (
-    tokenId: string,
-    rolloutState: PushTokenRolloutState,
-  ) => {
-    updateToken(tokenId, { rolloutState });
-  };
-
-  const demoRolloutFailure = () => {
+  const demoRollout = (succeeds: boolean) => {
     if (!token) {
       return;
     }
 
-    updateTokenRolloutState(token.id, PushTokenRolloutState.Pending);
-    setTimeout(() => {
-      updateTokenRolloutState(token.id, PushTokenRolloutState.RSAKeyGeneration);
-    }, 1000);
-    setTimeout(() => {
-      updateTokenRolloutState(token.id, PushTokenRolloutState.SendRSAPublicKey);
-    }, 2000);
-    setTimeout(() => {
-      updateTokenRolloutState(
-        token.id,
-        PushTokenRolloutState.SendRSAPublicKeyFailed,
-      );
-    }, 4000);
-  };
-
-  const demoRolloutSuccess = () => {
-    if (!token) {
-      return;
+    updateToken(token.id, { rolloutState: PushTokenRolloutState.Pending });
+    const steps = [
+      [1000, PushTokenRolloutState.RSAKeyGeneration],
+      [2000, PushTokenRolloutState.SendRSAPublicKey],
+      [
+        4000,
+        succeeds
+          ? PushTokenRolloutState.ParsingResponse
+          : PushTokenRolloutState.SendRSAPublicKeyFailed,
+      ],
+    ] as const;
+    for (const [delay, rolloutState] of steps) {
+      setTimeout(() => updateToken(token.id, { rolloutState }), delay);
     }
-
-    updateTokenRolloutState(token.id, PushTokenRolloutState.Pending);
-    setTimeout(() => {
-      updateTokenRolloutState(token.id, PushTokenRolloutState.RSAKeyGeneration);
-    }, 1000);
-    setTimeout(() => {
-      updateTokenRolloutState(token.id, PushTokenRolloutState.SendRSAPublicKey);
-    }, 2000);
-    setTimeout(() => {
-      updateTokenRolloutState(token.id, PushTokenRolloutState.ParsingResponse);
-    }, 4000);
-    setTimeout(() => {
-      updateTokenRolloutState(token.id, PushTokenRolloutState.Completed);
-    }, 5000);
+    if (succeeds) {
+      setTimeout(() => {
+        updateToken(token.id, {
+          rolloutState: PushTokenRolloutState.Completed,
+        });
+      }, 5000);
+    }
   };
 
   const rolloutFirstToken = () => {
@@ -167,16 +164,116 @@ export function useDevMenu() {
     });
   };
 
-  return {
-    clearAllTokens,
-    clearPushRequests,
-    demoRolloutFailure,
-    demoRolloutSuccess,
-    rolloutFirstToken,
-    spawnAllActivityTypes,
-    spawnSamplePushRequest,
-    spawnSampleTokens,
-    tokenActionDisabled,
-    resetOnboarding,
-  };
+  return [
+    {
+      actions: [
+        {
+          androidIcon: PlayArrowSymbol,
+          disabled: tokenActionDisabled,
+          iosIcon: "play.fill",
+          key: "rollout-start",
+          label: "Start",
+          onPress: rolloutFirstToken,
+        },
+        {
+          androidIcon: CheckCircleSymbol,
+          disabled: tokenActionDisabled,
+          iosIcon: "checkmark.circle.fill",
+          key: "rollout-success",
+          label: "Demo Success",
+          onPress: () => demoRollout(true),
+        },
+        {
+          androidIcon: CancelSymbol,
+          disabled: tokenActionDisabled,
+          iosIcon: "xmark.circle.fill",
+          key: "rollout-failure",
+          label: "Demo Failure",
+          onPress: () => demoRollout(false),
+        },
+      ],
+      androidIcon: SyncSymbol,
+      iosIcon: "arrow.trianglehead.2.clockwise.rotate.90",
+      key: "rollout",
+      title: "Rollout",
+    },
+    {
+      actions: [
+        {
+          androidIcon: AddCircleSymbol,
+          iosIcon: "plus.circle.fill",
+          key: "tokens-spawn-3",
+          label: "Spawn Sample 3",
+          onPress: () => spawnSampleTokens(3),
+        },
+        {
+          androidIcon: AddCircleSymbol,
+          iosIcon: "plus.circle.fill",
+          key: "tokens-spawn-10",
+          label: "Spawn Sample 10",
+          onPress: () => spawnSampleTokens(10),
+        },
+        {
+          androidIcon: CodeSymbol,
+          disabled: tokenActionDisabled,
+          iosIcon: "list.bullet.rectangle.fill",
+          key: "tokens-spawn-activity",
+          label: "Spawn Activity Log",
+          onPress: spawnAllActivityTypes,
+        },
+        {
+          androidIcon: DeleteSymbol,
+          destructive: true,
+          disabled: tokenActionDisabled,
+          iosIcon: "trash.fill",
+          key: "tokens-clear",
+          label: "Clear",
+          onPress: clearAllTokens,
+        },
+      ],
+      androidIcon: KeySymbol,
+      iosIcon: "key.fill",
+      key: "tokens",
+      title: "Tokens",
+    },
+    {
+      actions: [
+        {
+          androidIcon: NotificationAddSymbol,
+          disabled: tokenActionDisabled,
+          iosIcon: "bell.badge.fill",
+          key: "push-spawn",
+          label: "Spawn Sample",
+          onPress: spawnSamplePushRequest,
+        },
+        {
+          androidIcon: ClearAllSymbol,
+          destructive: true,
+          iosIcon: "clear.fill",
+          key: "push-clear",
+          label: "Clear",
+          onPress: clearPushRequests,
+        },
+      ],
+      androidIcon: NotificationsSymbol,
+      iosIcon: "bell.fill",
+      key: "push-requests",
+      title: "Push Requests",
+    },
+    {
+      actions: [
+        {
+          androidIcon: RestartAltSymbol,
+          iosIcon: "arrow.counterclockwise",
+          key: "onboarding-reset",
+          label: "Show Onboarding",
+          onPress: resetOnboarding,
+        },
+      ],
+      androidIcon: CodeSymbol,
+      iosIcon: "hammer.fill",
+      key: "app",
+      title: "App",
+    },
+  ];
 }

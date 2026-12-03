@@ -13,13 +13,6 @@ import {
 } from "@/types/token";
 import { useCallback, useRef, useState } from "react";
 
-export interface UseChallengePollingResult {
-  isPolling: boolean;
-  lastPollTime: number | null;
-  pollChallenges: () => Promise<void>;
-  error: Error | null;
-}
-
 function getRefreshErrorType(error: Error | undefined) {
   if (error instanceof ChallengePollingNetworkError) {
     return PushTokenRefreshErrorType.Network;
@@ -36,10 +29,8 @@ function getRefreshErrorType(error: Error | undefined) {
  * Hook for polling challenges for all tokens
  * Handles deduplication and adds new challenges to the push request store
  */
-export function useChallengePolling(): UseChallengePollingResult {
+export function useChallengePolling() {
   const [isPolling, setIsPolling] = useState(false);
-  const [lastPollTime, setLastPollTime] = useState<number | null>(null);
-  const [error, setError] = useState<Error | null>(null);
   const pollingRef = useRef(false);
 
   const updateToken = useTokenStore((state) => state.updateToken);
@@ -61,7 +52,6 @@ export function useChallengePolling(): UseChallengePollingResult {
 
     pollingRef.current = true;
     setIsPolling(true);
-    setError(null);
 
     try {
       const fcmToken = useNotificationStore.getState().fcmToken;
@@ -96,7 +86,6 @@ export function useChallengePolling(): UseChallengePollingResult {
 
       if (result.error) {
         console.warn("Polling completed with errors:", result.error);
-        setError(result.error);
       }
 
       // Add new challenges to the store (deduplication is handled by the store)
@@ -113,10 +102,8 @@ export function useChallengePolling(): UseChallengePollingResult {
       console.log(
         `Polling complete. Found ${result.challenges.length} challenges, added ${addedCount} new`,
       );
-      setLastPollTime(Date.now());
     } catch (err) {
       console.error("Polling failed:", err);
-      setError(err instanceof Error ? err : new Error(String(err)));
     } finally {
       pollingRef.current = false;
       setIsPolling(false);
@@ -125,8 +112,6 @@ export function useChallengePolling(): UseChallengePollingResult {
 
   return {
     isPolling,
-    lastPollTime,
     pollChallenges,
-    error,
   };
 }

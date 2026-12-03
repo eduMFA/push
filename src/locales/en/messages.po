@@ -30,13 +30,13 @@ msgstr "Accept"
 msgid "Activity Log"
 msgstr "Activity Log"
 
-#: src/app/index.tsx:612
-#: src/app/index.tsx:675
-#: src/app/index.tsx:677
+#: src/app/index.tsx:345
+#: src/components/token-home/empty-token-list.tsx:73
+#: src/components/token-home/empty-token-list.tsx:75
 msgid "Add token"
 msgstr "Add token"
 
-#: src/app/index.tsx:647
+#: src/components/token-home/empty-token-list.tsx:45
 msgid "Add your first eduMFA Push token to approve sign-ins securely from this device."
 msgstr "Add your first eduMFA Push token to approve sign-ins securely from this device."
 
@@ -56,7 +56,7 @@ msgstr "Appearance"
 msgid "Approve"
 msgstr "Approve"
 
-#: src/components/onboarding-sequence.tsx:124
+#: src/components/onboarding-sequence.tsx:123
 msgid "Approve sign-ins in the app"
 msgstr "Approve sign-ins in the app"
 
@@ -97,7 +97,7 @@ msgstr "Change the app language in system settings"
 msgid "Check requests in the app"
 msgstr "Check requests in the app"
 
-#: src/components/onboarding-sequence.tsx:135
+#: src/components/onboarding-sequence.tsx:134
 msgid "Choose whether to share anonymous crash and error reports."
 msgstr "Choose whether to share anonymous crash and error reports."
 
@@ -150,8 +150,8 @@ msgstr "Dark"
 msgid "Decline"
 msgstr "Decline"
 
-#: src/app/index.tsx:315
-#: src/app/token/[tokenId].tsx:200
+#: src/app/index.tsx:161
+#: src/app/token/[tokenId].tsx:183
 #: src/hooks/use-delete-token-confirmation.ts:22
 msgid "Delete"
 msgstr "Delete"
@@ -181,8 +181,8 @@ msgstr "Don't share anonymous reports"
 msgid "Done"
 msgstr "Done"
 
-#: src/app/index.tsx:301
-#: src/app/token/[tokenId].tsx:192
+#: src/app/index.tsx:147
+#: src/app/token/[tokenId].tsx:175
 msgid "Edit"
 msgstr "Edit"
 
@@ -203,12 +203,12 @@ msgstr "Email (optional)"
 msgid "Enable camera access in Settings to scan QR codes."
 msgstr "Enable camera access in Settings to scan QR codes."
 
-#: src/app/index.tsx:775
 #: src/components/onboarding-sequence/step-actions.tsx:214
+#: src/components/token-home/notification-notice.tsx:43
 msgid "Enable notifications"
 msgstr "Enable notifications"
 
-#: src/app/index.tsx:796
+#: src/components/token-home/notification-notice.tsx:63
 msgid "Enable notifications to receive push approval requests on this device."
 msgstr "Enable notifications to receive push approval requests on this device."
 
@@ -236,7 +236,7 @@ msgstr "Enrollment response failed"
 msgid "Enrollment started"
 msgstr "Enrollment started"
 
-#: src/app/token/[tokenId].tsx:130
+#: src/app/token/[tokenId].tsx:123
 msgid "Enter a label for this token."
 msgstr "Enter a label for this token."
 
@@ -286,11 +286,11 @@ msgstr "General"
 msgid "Generating keys"
 msgstr "Generating keys"
 
-#: src/components/onboarding-sequence.tsx:128
+#: src/components/onboarding-sequence.tsx:127
 msgid "Get notified when a sign-in needs your approval."
 msgstr "Get notified when a sign-in needs your approval."
 
-#: src/components/onboarding-sequence.tsx:390
+#: src/components/onboarding-sequence.tsx:389
 msgid "Get started"
 msgstr "Get started"
 
@@ -307,7 +307,7 @@ msgstr "Haptics"
 msgid "Help improve reliability by sharing crash and error reports. They never include token secrets, passwords, or institution names."
 msgstr "Help improve reliability by sharing crash and error reports. They never include token secrets, passwords, or institution names."
 
-#: src/components/onboarding-sequence.tsx:134
+#: src/components/onboarding-sequence.tsx:133
 msgid "Help improve the app"
 msgstr "Help improve the app"
 
@@ -316,7 +316,7 @@ msgstr "Help improve the app"
 msgid "Include logs"
 msgstr "Include logs"
 
-#: src/components/onboarding-sequence.tsx:117
+#: src/components/onboarding-sequence.tsx:116
 msgid "Keep your authentication tokens in one place and approve sign-ins securely from this device."
 msgstr "Keep your authentication tokens in one place and approve sign-ins securely from this device."
 
@@ -325,12 +325,12 @@ msgstr "Keep your authentication tokens in one place and approve sign-ins secure
 msgid "Key generation failed"
 msgstr "Key generation failed"
 
-#: src/components/token-detail/token-edit-form.android.tsx:44
-#: src/components/token-detail/token-edit-form.ios.tsx:42
+#: src/components/token-detail/token-edit-form.android.tsx:36
+#: src/components/token-detail/token-edit-form.ios.tsx:34
 msgid "Label"
 msgstr "Label"
 
-#: src/app/token/[tokenId].tsx:130
+#: src/app/token/[tokenId].tsx:123
 msgid "Label required"
 msgstr "Label required"
 
@@ -369,7 +369,7 @@ msgstr "Name (optional)"
 msgid "Name and email are optional. They allow us to contact you with follow-up questions about your feedback."
 msgstr "Name and email are optional. They allow us to contact you with follow-up questions about your feedback."
 
-#: src/components/onboarding-sequence.tsx:125
+#: src/components/onboarding-sequence.tsx:124
 msgid "Never miss a sign-in request"
 msgstr "Never miss a sign-in request"
 
@@ -386,11 +386,11 @@ msgstr "No interactions yet"
 msgid "No QR code found"
 msgstr "No QR code found"
 
-#: src/app/index.tsx:738
+#: src/components/token-home/empty-token-search.tsx:32
 msgid "No tokens found"
 msgstr "No tokens found"
 
-#: src/app/index.tsx:639
+#: src/components/token-home/empty-token-list.tsx:37
 msgid "No tokens yet"
 msgstr "No tokens yet"
 
@@ -401,11 +401,11 @@ msgstr "No tokens yet"
 msgid "Not now"
 msgstr "Not now"
 
-#: src/components/onboarding-sequence.tsx:122
+#: src/components/onboarding-sequence.tsx:121
 msgid "Notifications"
 msgstr "Notifications"
 
-#: src/app/index.tsx:791
+#: src/components/token-home/notification-notice.tsx:58
 msgid "Notifications are disabled"
 msgstr "Notifications are disabled"
 
@@ -413,12 +413,12 @@ msgstr "Notifications are disabled"
 msgid "Notifications are enabled"
 msgstr "Notifications are enabled"
 
-#: src/app/index.tsx:790
 #: src/components/onboarding-sequence/step-actions.tsx:136
+#: src/components/token-home/notification-notice.tsx:57
 msgid "Notifications aren't ready yet"
 msgstr "Notifications aren't ready yet"
 
-#: src/app/index.tsx:795
+#: src/components/token-home/notification-notice.tsx:62
 msgid "Notifications couldn't be set up. Check your connection and device settings, then tap to try again. You can still open the app to check for requests."
 msgstr "Notifications couldn't be set up. Check your connection and device settings, then tap to try again. You can still open the app to check for requests."
 
@@ -434,8 +434,8 @@ msgstr "Notifications couldn't be set up. Check your connection and device setti
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Only approve if you started this sign-in. If you are unsure, deny it."
 
-#: src/app/index.tsx:776
 #: src/components/onboarding-sequence/step-actions.tsx:194
+#: src/components/token-home/notification-notice.tsx:44
 msgid "Open notification settings"
 msgstr "Open notification settings"
 
@@ -520,7 +520,7 @@ msgstr "QR code scanner"
 msgid "Refresh failed"
 msgstr "Refresh failed"
 
-#: src/app/index.tsx:807
+#: src/app/index.tsx:387
 msgid "Refreshing..."
 msgstr "Refreshing..."
 
@@ -548,7 +548,7 @@ msgstr "Response failed"
 msgid "Response parsing failed"
 msgstr "Response parsing failed"
 
-#: src/app/index.tsx:295
+#: src/app/index.tsx:141
 #: src/components/token-detail/token-overview-content.tsx:123
 #: src/components/token-detail/token-overview-content.tsx:133
 #: src/components/token-detail/token-overview-content.tsx:135
@@ -576,7 +576,7 @@ msgstr "Rollout Failed"
 msgid "Running in the iOS simulator"
 msgstr "Running in the iOS simulator"
 
-#: src/app/token/[tokenId].tsx:185
+#: src/app/token/[tokenId].tsx:168
 msgid "Save"
 msgstr "Save"
 
@@ -584,8 +584,8 @@ msgstr "Save"
 msgid "Search Authenticator Apps"
 msgstr "Search Authenticator Apps"
 
-#: src/app/index.tsx:473
-#: src/app/index.tsx:544
+#: src/app/index.tsx:206
+#: src/app/index.tsx:277
 msgid "Search tokens"
 msgstr "Search tokens"
 
@@ -689,7 +689,7 @@ msgstr "This token could not be registered with the enrollment server. Check you
 msgid "This token did not finish enrollment and cannot receive push requests until rollout succeeds."
 msgstr "This token did not finish enrollment and cannot receive push requests until rollout succeeds."
 
-#: src/components/token-detail/token-edit-form.ios.tsx:38
+#: src/components/token-detail/token-edit-form.ios.tsx:30
 msgid "Token"
 msgstr "Token"
 
@@ -701,12 +701,12 @@ msgstr "Token approvals, denials, push requests, and enrollment activity will ap
 msgid "Token version"
 msgstr "Token version"
 
-#: src/app/index.tsx:773
 #: src/components/onboarding-sequence/step-actions.tsx:145
+#: src/components/token-home/notification-notice.tsx:41
 msgid "Try again"
 msgstr "Try again"
 
-#: src/app/index.tsx:745
+#: src/components/token-home/empty-token-search.tsx:39
 msgid "Try another token name, issuer, or serial number."
 msgstr "Try another token name, issuer, or serial number."
 
@@ -746,11 +746,11 @@ msgstr "We couldn’t confirm your response. Check your connection, then start a
 msgid "Website"
 msgstr "Website"
 
-#: src/components/onboarding-sequence.tsx:111
+#: src/components/onboarding-sequence.tsx:110
 msgid "Welcome"
 msgstr "Welcome"
 
-#: src/components/onboarding-sequence.tsx:113
+#: src/components/onboarding-sequence.tsx:112
 msgid "Welcome to <0/>"
 msgstr "Welcome to <0/>"
 
@@ -759,7 +759,7 @@ msgstr "Welcome to <0/>"
 msgid "What would you like us to know?"
 msgstr "What would you like us to know?"
 
-#: src/components/onboarding-sequence.tsx:127
+#: src/components/onboarding-sequence.tsx:126
 msgid "You can still approve sign-ins on this device, even without push notifications."
 msgstr "You can still approve sign-ins on this device, even without push notifications."
 
@@ -767,7 +767,7 @@ msgstr "You can still approve sign-ins on this device, even without push notific
 msgid "You’re ready to receive and approve sign-in requests."
 msgstr "You’re ready to receive and approve sign-in requests."
 
-#: src/components/onboarding-sequence.tsx:133
+#: src/components/onboarding-sequence.tsx:132
 msgid "Your choice"
 msgstr "Your choice"
 

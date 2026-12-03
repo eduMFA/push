@@ -60,7 +60,7 @@ export namespace PushTokenRolloutState {
   }
 
   export function needsRollout(state: PushTokenRolloutState): boolean {
-    return state !== PushTokenRolloutState.Completed && !isFailed(state);
+    return !isFinished(state);
   }
 
   export function getProgress(state: PushTokenRolloutState): number {

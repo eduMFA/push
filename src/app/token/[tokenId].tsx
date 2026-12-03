@@ -86,14 +86,13 @@ export default function TokenDetails() {
   const confirmDeleteToken = useDeleteTokenConfirmation({
     onDeleted: router.back,
   });
-  const [isEditing, setIsEditing] = useState(false);
   const [editableFields, setEditableFields] =
     useState<EditableTokenFields | null>(null);
   const shouldOpenEditing = getParamValue(params.edit) === "1";
   const activeEditableFields =
     editableFields ??
     (shouldOpenEditing && token ? getEditableTokenFields(token) : null);
-  const isEditingActive = isEditing || activeEditableFields !== null;
+  const isEditing = activeEditableFields !== null;
 
   useEffect(() => {
     if (!token) {
@@ -107,18 +106,12 @@ export default function TokenDetails() {
     }
 
     setEditableFields(getEditableTokenFields(token));
-    setIsEditing(true);
-  }, [setEditableFields, setIsEditing, token]);
-
-  const clearEditParam = useCallback(() => {
-    router.setParams({ edit: undefined });
-  }, [router]);
+  }, [setEditableFields, token]);
 
   const cancelEditing = useCallback(() => {
     setEditableFields(null);
-    setIsEditing(false);
-    clearEditParam();
-  }, [clearEditParam, setEditableFields, setIsEditing]);
+    router.setParams({ edit: undefined });
+  }, [router, setEditableFields]);
 
   const saveEditing = useCallback(() => {
     if (!token || !activeEditableFields) {
@@ -132,18 +125,8 @@ export default function TokenDetails() {
     }
 
     updateToken(token.id, { label });
-    setEditableFields(null);
-    setIsEditing(false);
-    clearEditParam();
-  }, [
-    activeEditableFields,
-    clearEditParam,
-    setEditableFields,
-    setIsEditing,
-    t,
-    token,
-    updateToken,
-  ]);
+    cancelEditing();
+  }, [activeEditableFields, cancelEditing, t, token, updateToken]);
 
   const retryRollout = useCallback(() => {
     if (!token) {
@@ -169,7 +152,7 @@ export default function TokenDetails() {
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
           icon={
-            isEditingActive
+            isEditing
               ? process.env.EXPO_OS === "ios"
                 ? "xmark"
                 : CloseSymbol
@@ -177,20 +160,20 @@ export default function TokenDetails() {
                 ? "chevron.left"
                 : ArrowBackSymbol
           }
-          onPress={isEditingActive ? cancelEditing : () => router.back()}
+          onPress={isEditing ? cancelEditing : () => router.back()}
         />
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           accessibilityLabel={t`Save`}
-          hidden={!token || !isEditingActive}
+          hidden={!token || !isEditing}
           icon={process.env.EXPO_OS === "ios" ? "checkmark" : CheckSymbol}
           onPress={saveEditing}
           variant="prominent"
         />
         <Stack.Toolbar.Button
           accessibilityLabel={t`Edit`}
-          hidden={!token || isEditingActive}
+          hidden={!token || isEditing}
           icon={
             process.env.EXPO_OS === "ios" ? "square.and.pencil" : EditSymbol
           }
@@ -198,7 +181,7 @@ export default function TokenDetails() {
         />
         <Stack.Toolbar.Button
           accessibilityLabel={t`Delete`}
-          hidden={!token || isEditingActive}
+          hidden={!token || isEditing}
           icon={process.env.EXPO_OS === "ios" ? "trash" : DeleteSymbol}
           onPress={() => {
             if (token) {
@@ -208,26 +191,22 @@ export default function TokenDetails() {
           tintColor="#FF3B30"
         />
       </Stack.Toolbar>
-      {!token ? null : isEditingActive && activeEditableFields ? (
+      {token && (
         <TokenScrollView
-          animationKey="edit"
+          animationKey={isEditing ? "edit" : "overview"}
           contentBottomInset={Platform.OS === "android" ? bottom : 0}
           contentTopInset={Platform.OS === "android" ? top : 0}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps={isEditing ? "handled" : undefined}
         >
-          <TokenEditContent
-            token={token}
-            fields={activeEditableFields}
-            onChange={setEditableFields}
-          />
-        </TokenScrollView>
-      ) : (
-        <TokenScrollView
-          animationKey="overview"
-          contentBottomInset={Platform.OS === "android" ? bottom : 0}
-          contentTopInset={Platform.OS === "android" ? top : 0}
-        >
-          <TokenOverviewContent token={token} onRetryRollout={retryRollout} />
+          {activeEditableFields ? (
+            <TokenEditContent
+              token={token}
+              fields={activeEditableFields}
+              onChange={setEditableFields}
+            />
+          ) : (
+            <TokenOverviewContent token={token} onRetryRollout={retryRollout} />
+          )}
         </TokenScrollView>
       )}
     </>
