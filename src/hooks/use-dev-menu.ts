@@ -142,20 +142,26 @@ export function useDevMenu() {
 
     const batchId = Date.now();
     const activities = [
-      ActivityType.EnrollmentStarted,
-      ActivityType.EnrollmentCompleted,
-      ActivityType.EnrollmentFailed,
-      ActivityType.PushReceived,
-      ActivityType.PushApproved,
-      ActivityType.PushDenied,
+      { type: ActivityType.EnrollmentStarted, daysAgo: 14, minutesAgo: 30 },
+      { type: ActivityType.EnrollmentFailed, daysAgo: 14, minutesAgo: 28 },
+      { type: ActivityType.EnrollmentStarted, daysAgo: 7, minutesAgo: 60 },
+      { type: ActivityType.EnrollmentCompleted, daysAgo: 7, minutesAgo: 58 },
+      { type: ActivityType.PushReceived, daysAgo: 1, minutesAgo: 15 },
+      { type: ActivityType.PushDenied, daysAgo: 1, minutesAgo: 14 },
+      { type: ActivityType.PushReceived, daysAgo: 0, minutesAgo: 2 },
+      { type: ActivityType.PushApproved, daysAgo: 0, minutesAgo: 1 },
     ] as const;
 
-    activities.forEach((type, index) => {
+    activities.forEach(({ type, daysAgo, minutesAgo }, index) => {
+      const timestamp = new Date(batchId);
+      timestamp.setDate(timestamp.getDate() - daysAgo);
+      timestamp.setMinutes(timestamp.getMinutes() - minutesAgo);
+
       addActivity({
-        id: `sample-activity-${batchId}-${type}`,
+        id: `sample-activity-${batchId}-${index}`,
         tokenId: token.id,
         type,
-        timestamp: batchId + index,
+        timestamp: timestamp.getTime(),
         title: type.startsWith("push_") ? "Sample sign-in request" : undefined,
       });
     });
