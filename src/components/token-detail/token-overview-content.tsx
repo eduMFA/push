@@ -1,4 +1,5 @@
 import { StatusCard } from "@/components/status-card";
+import { ThemedPressable } from "@/components/themed-pressable";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { TokenImage } from "@/components/token-image";
@@ -6,6 +7,9 @@ import { PollOnlyIcon } from "@/components/poll-only-icon";
 import { Radii, Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useTokenPollOnly } from "@/hooks/use-token-poll-only";
+import { useActivityStore } from "@/stores/activity";
+import { ActivityRow } from "@/components/activity-row";
+import { Link } from "expo-router";
 import {
   PushTokenRefreshStatus,
   PushTokenRolloutState,
@@ -15,6 +19,7 @@ import ForwardMediaSymbol from "@expo/material-symbols/forward_media.xml";
 import { Button, Host, Icon, Row, Text } from "@expo/ui";
 import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   formatTimestamp,
@@ -23,6 +28,8 @@ import {
   prettifyRefreshError,
   refreshErrorMessages,
 } from "./token-detail-utils";
+
+const ACTIVITY_PREVIEW_SIZE = 5;
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -51,6 +58,14 @@ export function TokenOverviewContent({
   const { i18n, t } = useLingui();
   const theme = useTheme();
   const pollOnly = useTokenPollOnly(token);
+  const allActivities = useActivityStore((state) => state.activities);
+  const activities = useMemo(
+    () =>
+      allActivities
+        .filter((activity) => activity.tokenId === token.id)
+        .slice(0, ACTIVITY_PREVIEW_SIZE),
+    [allActivities, token.id],
+  );
   const isRolloutFailed = PushTokenRolloutState.isFailed(token.rolloutState);
   const rolloutFailureDetails = getRolloutFailureDetails(token.rolloutState);
   const rolloutStateLabel = getRolloutStateLabel(token.rolloutState);
@@ -199,11 +214,76 @@ export function TokenOverviewContent({
           <DetailRow label={t`Token version`} value={String(token.version)} />
         </ThemedView>
       </View>
+
+      <View style={styles.section}>
+        <ThemedText
+          fontSize={Typography.fontSize18}
+          fontWeight="bold"
+        >{t`Activity Log`}</ThemedText>
+        <ThemedView type="backgroundSecondary" style={styles.activityCard}>
+          {activities.length > 0 ? (
+            <>
+              {activities.map((activity) => (
+                <ActivityRow key={activity.id} activity={activity} />
+              ))}
+              <Link
+                href={{
+                  pathname: "/token/activity",
+                  params: { tokenId: token.id },
+                }}
+                asChild
+              >
+                <ThemedPressable
+                  accessibilityRole="link"
+                  style={styles.viewAllButton}
+                  type="fill"
+                >
+                  <ThemedText
+                    fontSize={Typography.fontSize14}
+                    fontWeight="semiBold"
+                  >{t`View all activity`}</ThemedText>
+                </ThemedPressable>
+              </Link>
+            </>
+          ) : (
+            <View style={styles.auditPlaceholder}>
+              <ThemedText
+                fontSize={Typography.fontSize16}
+                fontWeight="semiBold"
+              >
+                {t`No interactions yet`}
+              </ThemedText>
+              <ThemedText
+                themeColor="textSecondary"
+                fontSize={Typography.fontSize14}
+                style={styles.auditDescription}
+              >
+                {t`Token approvals, denials, push requests, and enrollment activity will appear here.`}
+              </ThemedText>
+            </View>
+          )}
+        </ThemedView>
+      </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  activityCard: {
+    borderRadius: Radii.xl,
+    paddingHorizontal: Spacing.lg,
+  },
+  auditDescription: {
+    lineHeight: 20,
+    marginTop: Spacing.xs,
+    textAlign: "center",
+  },
+  auditPlaceholder: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 132,
+    padding: Spacing.xl,
+  },
   deliveryDescription: {
     lineHeight: 20,
   },
@@ -256,5 +336,12 @@ const styles = StyleSheet.create({
   },
   statusMeta: {
     marginTop: Spacing.md,
+  },
+  viewAllButton: {
+    alignItems: "center",
+    borderRadius: Radii.lg,
+    marginBottom: Spacing.lg,
+    marginTop: Spacing.sm,
+    padding: Spacing.md,
   },
 });

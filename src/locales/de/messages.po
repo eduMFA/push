@@ -25,13 +25,18 @@ msgstr "Über"
 msgid "Accept"
 msgstr "Akzeptieren"
 
-#: src/app/index.tsx:604
-#: src/app/index.tsx:667
-#: src/app/index.tsx:669
+#: src/app/token/activity.tsx:73
+#: src/components/token-detail/token-overview-content.tsx:222
+msgid "Activity Log"
+msgstr "Aktivitätsprotokoll"
+
+#: src/app/index.tsx:612
+#: src/app/index.tsx:675
+#: src/app/index.tsx:677
 msgid "Add token"
 msgstr "Token hinzufügen"
 
-#: src/app/index.tsx:639
+#: src/app/index.tsx:647
 msgid "Add your first eduMFA Push token to approve sign-ins securely from this device."
 msgstr "Füge deinen ersten eduMFA Push-Token hinzu, um Anmeldungen sicher von diesem Gerät aus zu genehmigen."
 
@@ -79,6 +84,7 @@ msgstr "Mit dem Senden des Feedbacks stimmst du der Verarbeitung deiner Daten ge
 msgid "Camera access is turned off"
 msgstr "Kamerazugriff ist deaktiviert"
 
+#: src/app/token/activity.tsx:58
 #: src/hooks/use-delete-token-confirmation.ts:20
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -94,6 +100,18 @@ msgstr "Anfragen in der App abrufen"
 #: src/components/onboarding-sequence.tsx:135
 msgid "Choose whether to share anonymous crash and error reports."
 msgstr "Wähle, ob du anonymisierte Absturz- und Fehlerberichte teilen möchtest."
+
+#: src/app/token/activity.tsx:60
+msgid "Clear"
+msgstr "Leeren"
+
+#: src/app/token/activity.tsx:77
+msgid "Clear activity log"
+msgstr "Aktivitätsprotokoll leeren"
+
+#: src/app/token/activity.tsx:55
+msgid "Clear activity log?"
+msgstr "Aktivitätsprotokoll leeren?"
 
 #: src/components/feedback-form.android.tsx:118
 #: src/components/feedback-form.ios.tsx:86
@@ -146,7 +164,7 @@ msgstr "Token löschen"
 msgid "Deny"
 msgstr "Ablehnen"
 
-#: src/components/token-detail/token-overview-content.tsx:168
+#: src/components/token-detail/token-overview-content.tsx:183
 msgid "Details"
 msgstr "Details"
 
@@ -185,12 +203,12 @@ msgstr "E-Mail (optional)"
 msgid "Enable camera access in Settings to scan QR codes."
 msgstr "Aktiviere den Kamerazugriff in den Einstellungen, um QR-Codes zu scannen."
 
-#: src/app/index.tsx:767
+#: src/app/index.tsx:775
 #: src/components/onboarding-sequence/step-actions.tsx:214
 msgid "Enable notifications"
 msgstr "Benachrichtigungen aktivieren"
 
-#: src/app/index.tsx:788
+#: src/app/index.tsx:796
 msgid "Enable notifications to receive push approval requests on this device."
 msgstr "Aktiviere Benachrichtigungen, um Push-Genehmigungsanfragen auf diesem Gerät zu empfangen."
 
@@ -198,13 +216,25 @@ msgstr "Aktiviere Benachrichtigungen, um Push-Genehmigungsanfragen auf diesem Ge
 msgid "Enrolled"
 msgstr "Registriert"
 
+#: src/components/activity-row.tsx:22
+msgid "Enrollment completed"
+msgstr "Registrierung abgeschlossen"
+
 #: src/services/token-rollout.ts:106
 msgid "Enrollment expired. Scan a new enrollment QR code."
 msgstr "Die Registrierung ist abgelaufen. Scanne einen neuen Registrierungs-QR-Code."
 
+#: src/components/activity-row.tsx:26
+msgid "Enrollment failed"
+msgstr "Registrierung fehlgeschlagen"
+
 #: src/components/token-detail/token-detail-utils.ts:60
 msgid "Enrollment response failed"
 msgstr "Registrierungsantwort fehlgeschlagen"
+
+#: src/components/activity-row.tsx:18
+msgid "Enrollment started"
+msgstr "Registrierung gestartet"
 
 #: src/app/token/[tokenId].tsx:130
 msgid "Enter a label for this token."
@@ -308,7 +338,7 @@ msgstr "Bezeichnung erforderlich"
 msgid "Language"
 msgstr "Sprache"
 
-#: src/components/token-detail/token-overview-content.tsx:160
+#: src/components/token-detail/token-overview-content.tsx:175
 msgid "Last failed"
 msgstr "Zuletzt fehlgeschlagen"
 
@@ -343,15 +373,24 @@ msgstr "Name und E-Mail-Adresse sind optional. Sie ermöglichen es uns, dich bei
 msgid "Never miss a sign-in request"
 msgstr "Keine Anmeldeanfrage verpassen"
 
+#: src/components/token-detail/token-overview-content.tsx:352
+#~ msgid "Newer"
+#~ msgstr "Neuere"
+
+#: src/app/token/activity.tsx:111
+#: src/components/token-detail/token-overview-content.tsx:254
+msgid "No interactions yet"
+msgstr "Noch keine Interaktionen"
+
 #: src/hooks/use-handle-token-uri.ts:35
 msgid "No QR code found"
 msgstr "Kein QR-Code gefunden"
 
-#: src/app/index.tsx:730
+#: src/app/index.tsx:738
 msgid "No tokens found"
 msgstr "Keine Token gefunden"
 
-#: src/app/index.tsx:631
+#: src/app/index.tsx:639
 msgid "No tokens yet"
 msgstr "Noch keine Token vorhanden"
 
@@ -366,7 +405,7 @@ msgstr "Nicht jetzt"
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: src/app/index.tsx:783
+#: src/app/index.tsx:791
 msgid "Notifications are disabled"
 msgstr "Benachrichtigungen sind deaktiviert"
 
@@ -374,12 +413,12 @@ msgstr "Benachrichtigungen sind deaktiviert"
 msgid "Notifications are enabled"
 msgstr "Benachrichtigungen sind aktiviert"
 
-#: src/app/index.tsx:782
+#: src/app/index.tsx:790
 #: src/components/onboarding-sequence/step-actions.tsx:136
 msgid "Notifications aren't ready yet"
 msgstr "Mitteilungen sind noch nicht bereit"
 
-#: src/app/index.tsx:787
+#: src/app/index.tsx:795
 msgid "Notifications couldn't be set up. Check your connection and device settings, then tap to try again. You can still open the app to check for requests."
 msgstr "Mitteilungen konnten nicht eingerichtet werden. Prüfe deine Verbindung und Geräteeinstellungen und tippe hier, um es erneut zu versuchen. Du kannst weiterhin die App öffnen, um nach Anfragen zu suchen."
 
@@ -387,11 +426,15 @@ msgstr "Mitteilungen konnten nicht eingerichtet werden. Prüfe deine Verbindung 
 msgid "Notifications couldn't be set up. Check your connection and device settings, then try again. You can still open the app to check for requests."
 msgstr "Mitteilungen konnten nicht eingerichtet werden. Prüfe deine Verbindung und Geräteeinstellungen und versuche es erneut. Du kannst weiterhin die App öffnen, um nach Anfragen zu suchen."
 
+#: src/components/token-detail/token-overview-content.tsx:381
+#~ msgid "Older"
+#~ msgstr "Ältere"
+
 #: src/components/push-request-popup.tsx:264
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Genehmige die Anmeldung nur, wenn du sie selbst gestartet hast. Lehne sie im Zweifel ab."
 
-#: src/app/index.tsx:768
+#: src/app/index.tsx:776
 #: src/components/onboarding-sequence/step-actions.tsx:194
 msgid "Open notification settings"
 msgstr "Benachrichtigungseinstellungen öffnen"
@@ -434,7 +477,7 @@ msgid "Please describe your feedback."
 msgstr "Bitte beschreibe dein Feedback."
 
 #: src/components/poll-only-icon.tsx:13
-#: src/components/token-detail/token-overview-content.tsx:186
+#: src/components/token-detail/token-overview-content.tsx:201
 msgid "Poll only"
 msgstr "Nur Abruf"
 
@@ -456,16 +499,28 @@ msgstr "Datenschutzerklärung"
 msgid "Project website"
 msgstr "Projektwebsite"
 
+#: src/components/activity-row.tsx:34
+msgid "Push request approved"
+msgstr "Push-Anfrage genehmigt"
+
+#: src/components/activity-row.tsx:38
+msgid "Push request denied"
+msgstr "Push-Anfrage abgelehnt"
+
+#: src/components/activity-row.tsx:30
+msgid "Push request received"
+msgstr "Push-Anfrage empfangen"
+
 #: src/components/token-add/upload-qr-code-button.tsx:70
 msgid "QR code scanner"
 msgstr "QR-Code-Scanner"
 
-#: src/components/token-detail/token-overview-content.tsx:131
+#: src/components/token-detail/token-overview-content.tsx:146
 #: src/components/token-list-item.tsx:252
 msgid "Refresh failed"
 msgstr "Aktualisierung fehlgeschlagen"
 
-#: src/app/index.tsx:799
+#: src/app/index.tsx:807
 msgid "Refreshing..."
 msgstr "Aktualisiere..."
 
@@ -477,11 +532,11 @@ msgstr "Öffentlicher Schlüssel wird registriert"
 msgid "Registration failed"
 msgstr "Registrierung fehlgeschlagen"
 
-#: src/components/token-detail/token-overview-content.tsx:178
+#: src/components/token-detail/token-overview-content.tsx:193
 msgid "Request delivery"
 msgstr "Zustellung von Anfragen"
 
-#: src/components/token-detail/token-overview-content.tsx:194
+#: src/components/token-detail/token-overview-content.tsx:209
 msgid "Requests are checked when you open the app or refresh the token list."
 msgstr "Anfragen werden beim Öffnen der App oder Aktualisieren der Token-Liste abgerufen."
 
@@ -494,9 +549,9 @@ msgid "Response parsing failed"
 msgstr "Antwortverarbeitung fehlgeschlagen"
 
 #: src/app/index.tsx:295
-#: src/components/token-detail/token-overview-content.tsx:108
-#: src/components/token-detail/token-overview-content.tsx:118
-#: src/components/token-detail/token-overview-content.tsx:120
+#: src/components/token-detail/token-overview-content.tsx:123
+#: src/components/token-detail/token-overview-content.tsx:133
+#: src/components/token-detail/token-overview-content.tsx:135
 msgid "Retry Rollout"
 msgstr "Rollout erneut versuchen"
 
@@ -529,8 +584,8 @@ msgstr "Speichern"
 msgid "Search Authenticator Apps"
 msgstr "Authenticator-Apps suchen"
 
-#: src/app/index.tsx:465
-#: src/app/index.tsx:536
+#: src/app/index.tsx:473
+#: src/app/index.tsx:544
 msgid "Search tokens"
 msgstr "Token suchen"
 
@@ -544,11 +599,11 @@ msgstr "Anonymisierte Absturz- und Fehlerdiagnosen senden"
 msgid "Send feedback"
 msgstr "Feedback senden"
 
-#: src/components/token-detail/token-overview-content.tsx:198
+#: src/components/token-detail/token-overview-content.tsx:213
 msgid "Serial"
 msgstr "Seriennummer"
 
-#: src/components/token-detail/token-overview-content.tsx:143
+#: src/components/token-detail/token-overview-content.tsx:158
 msgid "Server message"
 msgstr "Servernachricht"
 
@@ -572,7 +627,7 @@ msgstr "Anonyme Berichte teilen"
 msgid "Sign-in requests may go unnoticed"
 msgstr "Anmeldeanfragen können unbemerkt bleiben"
 
-#: src/components/token-detail/token-overview-content.tsx:171
+#: src/components/token-detail/token-overview-content.tsx:186
 msgid "Status"
 msgstr "Status"
 
@@ -614,6 +669,10 @@ msgstr "Erscheinungsbild"
 msgid "This device can't receive push notifications. Open eduMFA Push when signing in, or pull down to check for requests."
 msgstr "Dieses Gerät kann keine Push-Mitteilungen empfangen. Öffne eduMFA Push beim Anmelden oder ziehe zum Abrufen von Anfragen nach unten."
 
+#: src/app/token/activity.tsx:56
+msgid "This permanently removes all activity for this token."
+msgstr "Dadurch werden alle Aktivitäten für dieses Token dauerhaft entfernt."
+
 #: src/components/token-detail/token-detail-utils.ts:21
 msgid "This token could not be refreshed because the push service could not be reached. Check your connection or try again later."
 msgstr "Dieses Token konnte nicht aktualisiert werden, weil der Push-Dienst nicht erreichbar war. Prüfe deine Verbindung oder versuche es später erneut."
@@ -634,16 +693,20 @@ msgstr "Dieses Token hat die Registrierung nicht abgeschlossen und kann keine Pu
 msgid "Token"
 msgstr "Token"
 
-#: src/components/token-detail/token-overview-content.tsx:199
+#: src/components/token-detail/token-overview-content.tsx:261
+msgid "Token approvals, denials, push requests, and enrollment activity will appear here."
+msgstr "Token-Genehmigungen, Ablehnungen, Push-Anfragen und Registrierungsaktivitäten werden hier angezeigt."
+
+#: src/components/token-detail/token-overview-content.tsx:214
 msgid "Token version"
 msgstr "Token-Version"
 
-#: src/app/index.tsx:765
+#: src/app/index.tsx:773
 #: src/components/onboarding-sequence/step-actions.tsx:145
 msgid "Try again"
 msgstr "Erneut versuchen"
 
-#: src/app/index.tsx:737
+#: src/app/index.tsx:745
 msgid "Try another token name, issuer, or serial number."
 msgstr "Versuche einen anderen Token-Namen, Aussteller oder eine andere Seriennummer."
 
@@ -670,6 +733,10 @@ msgstr "Scanne einen QR-Code mit deiner Kamera."
 #: src/app/settings/license.tsx:51
 msgid "Version {itemVersion} · {itemLicense}"
 msgstr "Version {itemVersion} · {itemLicense}"
+
+#: src/components/token-detail/token-overview-content.tsx:244
+msgid "View all activity"
+msgstr "Alle Aktivitäten anzeigen"
 
 #: src/components/notification-handler.tsx:47
 msgid "We couldn’t confirm your response. Check your connection, then start a new sign-in."

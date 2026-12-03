@@ -4,6 +4,9 @@ import {
   startPendingRollouts as startPendingRolloutsService,
 } from "@/services/token-rollout";
 import { usePushRequestStore } from "@/stores/push-request";
+import { useActivityStore } from "@/stores/activity";
+import { ActivityType } from "@/types/activity";
+import { PushTokenRolloutState } from "@/types/token";
 import type { PushToken } from "@/types/token";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
@@ -30,6 +33,13 @@ export const useTokenStore = create(
         const tokenExists = existingTokens.some((t) => t.id === token.id);
         if (!tokenExists) {
           set({ tokens: [...existingTokens, token] });
+          if (token.rolloutState !== PushTokenRolloutState.Completed) {
+            useActivityStore.getState().addActivity({
+              tokenId: token.id,
+              type: ActivityType.EnrollmentStarted,
+              timestamp: Date.now(),
+            });
+          }
         }
       },
 
@@ -42,6 +52,22 @@ export const useTokenStore = create(
           t.id === id ? { ...t, ...newState } : t,
         );
         set({ tokens: updatedTokens });
+        const previous = existingTokens.find((token) => token.id === id)!;
+        const next = newState.rolloutState;
+        if (next !== undefined && next !== previous.rolloutState) {
+          const type =
+            next === PushTokenRolloutState.Completed
+              ? ActivityType.EnrollmentCompleted
+              : PushTokenRolloutState.isFailed(next)
+                ? ActivityType.EnrollmentFailed
+                : next === PushTokenRolloutState.Pending
+                  ? ActivityType.EnrollmentStarted
+                  : undefined;
+          if (type)
+            useActivityStore
+              .getState()
+              .addActivity({ tokenId: id, type, timestamp: Date.now() });
+        }
       },
 
       removeToken: (id: string) => {
@@ -49,6 +75,7 @@ export const useTokenStore = create(
         const updatedTokens = existingTokens.filter((t) => t.id !== id);
         set({ tokens: updatedTokens });
         usePushRequestStore.getState().removePushRequestsForToken(id);
+        useActivityStore.getState().clearTokenActivities(id);
       },
 
       isRollingOut: (id: string) => {

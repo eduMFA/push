@@ -1,4 +1,7 @@
 import { useTokenStore } from "@/stores/token";
+import { useActivityStore } from "@/stores/activity";
+import { ActivityType } from "@/types/activity";
+import { PushTokenRolloutState } from "@/types/token";
 import { usePushRequestStore } from "@/stores/push-request";
 import { PushRequestStatus } from "@/types/push-request";
 import {
@@ -23,6 +26,35 @@ beforeEach(async () => {
   jest.mocked(performTokenRollout).mockResolvedValue({ success: true });
 });
 afterEach(() => jest.useRealTimers());
+
+test("records enrollment state changes including retries and clears history on deletion", () => {
+  useActivityStore.setState({ activities: [] });
+  const store = useTokenStore.getState();
+  store.addToken({ ...token, rolloutState: PushTokenRolloutState.Pending });
+  store.updateToken(token.id, {
+    rolloutState: PushTokenRolloutState.RSAKeyGeneration,
+  });
+  store.updateToken(token.id, {
+    rolloutState: PushTokenRolloutState.RSAKeyGenerationFailed,
+  });
+  store.updateToken(token.id, { rolloutState: PushTokenRolloutState.Pending });
+  store.updateToken(token.id, {
+    rolloutState: PushTokenRolloutState.Completed,
+  });
+  store.updateToken(token.id, {
+    rolloutState: PushTokenRolloutState.Completed,
+  });
+  expect(
+    useActivityStore.getState().activities.map((entry) => entry.type),
+  ).toEqual([
+    ActivityType.EnrollmentCompleted,
+    ActivityType.EnrollmentStarted,
+    ActivityType.EnrollmentFailed,
+    ActivityType.EnrollmentStarted,
+  ]);
+  store.removeToken(token.id);
+  expect(useActivityStore.getState().activities).toEqual([]);
+});
 
 test("adds unique tokens, updates only matching token, and removes tokens", () => {
   const store = useTokenStore.getState();
@@ -113,7 +145,7 @@ test("persists the version from each enrollment URI", async () => {
   }
 
   await useTokenStore.persist.rehydrate();
-  expect(useTokenStore.getState().tokens.map(({ version }) => version)).toEqual([
-    1, 2,
-  ]);
+  expect(useTokenStore.getState().tokens.map(({ version }) => version)).toEqual(
+    [1, 2],
+  );
 });
