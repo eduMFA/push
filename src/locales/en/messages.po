@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/components/push-request-popup.tsx:271
+#: src/components/push-request-popup.tsx:279
 msgid "{totalPending} requests are waiting. Review each one separately."
 msgstr "{totalPending} requests are waiting. Review each one separately."
 
@@ -52,7 +52,7 @@ msgstr "Anonymous reports"
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/components/push-request-popup.tsx:282
+#: src/components/push-request-popup.tsx:294
 msgid "Approve"
 msgstr "Approve"
 
@@ -160,7 +160,7 @@ msgstr "Delete"
 msgid "Delete token"
 msgstr "Delete token"
 
-#: src/components/push-request-popup.tsx:277
+#: src/components/push-request-popup.tsx:289
 msgid "Deny"
 msgstr "Deny"
 
@@ -433,7 +433,7 @@ msgstr "Notifications couldn't be set up. Check your connection and device setti
 #~ msgid "Older"
 #~ msgstr "Older"
 
-#: src/components/push-request-popup.tsx:261
+#: src/components/push-request-popup.tsx:269
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Only approve if you started this sign-in. If you are unsure, deny it."
 
@@ -573,7 +573,7 @@ msgstr "Retry Rollout"
 msgid "Review eduMFA Push"
 msgstr "Review eduMFA Push"
 
-#: src/components/push-request-popup.tsx:200
+#: src/components/push-request-popup.tsx:208
 msgid "Review sign-in"
 msgstr "Review sign-in"
 
@@ -702,6 +702,10 @@ msgstr "This token could not be registered with the enrollment server. Check you
 #: src/components/token-detail/token-detail-utils.ts:64
 msgid "This token did not finish enrollment and cannot receive push requests until rollout succeeds."
 msgstr "This token did not finish enrollment and cannot receive push requests until rollout succeeds."
+
+#: src/components/push-request-popup.tsx:371
+msgid "Time remaining"
+msgstr "Time remaining"
 
 #: src/components/token-detail/token-edit-form.ios.tsx:30
 msgid "Token"

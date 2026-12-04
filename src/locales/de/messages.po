@@ -13,7 +13,7 @@ msgstr ""
 "Plural-Forms: \n"
 "X-Generator: Poedit 3.8\n"
 
-#: src/components/push-request-popup.tsx:271
+#: src/components/push-request-popup.tsx:279
 msgid "{totalPending} requests are waiting. Review each one separately."
 msgstr "{totalPending} Anfragen warten. Prüfe jede einzeln."
 
@@ -52,7 +52,7 @@ msgstr "Anonyme Berichte"
 msgid "Appearance"
 msgstr "Darstellung"
 
-#: src/components/push-request-popup.tsx:282
+#: src/components/push-request-popup.tsx:294
 msgid "Approve"
 msgstr "Freigeben"
 
@@ -160,7 +160,7 @@ msgstr "Löschen"
 msgid "Delete token"
 msgstr "Token löschen"
 
-#: src/components/push-request-popup.tsx:277
+#: src/components/push-request-popup.tsx:289
 msgid "Deny"
 msgstr "Ablehnen"
 
@@ -433,7 +433,7 @@ msgstr "Mitteilungen konnten nicht eingerichtet werden. Prüfe deine Verbindung 
 #~ msgid "Older"
 #~ msgstr "Ältere"
 
-#: src/components/push-request-popup.tsx:261
+#: src/components/push-request-popup.tsx:269
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Genehmige die Anmeldung nur, wenn du sie selbst gestartet hast. Lehne sie im Zweifel ab."
 
@@ -573,7 +573,7 @@ msgstr "Rollout erneut versuchen"
 msgid "Review eduMFA Push"
 msgstr "eduMFA Push bewerten"
 
-#: src/components/push-request-popup.tsx:200
+#: src/components/push-request-popup.tsx:208
 msgid "Review sign-in"
 msgstr "Anmeldung prüfen"
 
@@ -702,6 +702,10 @@ msgstr "Dieses Token konnte nicht beim Registrierungsserver registriert werden. 
 #: src/components/token-detail/token-detail-utils.ts:64
 msgid "This token did not finish enrollment and cannot receive push requests until rollout succeeds."
 msgstr "Dieses Token hat die Registrierung nicht abgeschlossen und kann keine Push-Anfragen empfangen, bis der Rollout erfolgreich ist."
+
+#: src/components/push-request-popup.tsx:371
+msgid "Time remaining"
+msgstr "Verbleibende Zeit"
 
 #: src/components/token-detail/token-edit-form.ios.tsx:30
 msgid "Token"

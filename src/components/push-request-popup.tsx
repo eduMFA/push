@@ -5,11 +5,17 @@ import { useTokenStore } from "@/stores/token";
 import type { PushRequest } from "@/types/push-request";
 import { PushRequestStatus } from "@/types/push-request";
 import { playImpactLightHaptic, playImpactMediumHaptic } from "@/utils/haptics";
+import {
+  getPushRequestDeadline,
+  PUSH_REQUEST_MAX_AGE_MS,
+} from "@/utils/push-request";
 import { useLingui } from "@lingui/react/macro";
 import { BlurView } from "expo-blur";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AppState,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,10 +28,12 @@ import Animated, {
   FadeIn,
   FadeOut,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 
+import { RequestProgressBar } from "./request-progress-bar";
 import { ThemedText } from "./themed-text";
 import { TokenImage } from "./token-image";
 
@@ -272,6 +280,10 @@ function PopupCard({
           </ThemedText>
         ) : null}
 
+        <RequestExpiryProgress
+          deadline={getPushRequestDeadline(request.sentAt)}
+        />
+
         <View style={styles.buttonContainer}>
           <ActionButton
             label={t`Deny`}
@@ -286,6 +298,84 @@ function PopupCard({
         </View>
       </ScrollView>
     </Animated.View>
+  );
+}
+
+function RequestExpiryProgress({ deadline }: { deadline: number }) {
+  const { t } = useLingui();
+  const reduceMotion = useReducedMotion();
+  const useNativeTimer =
+    Platform.OS === "ios" && !reduceMotion && Number.isFinite(deadline);
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    Math.max(0, Math.ceil((deadline - Date.now()) / 1000)),
+  );
+  const [progress, setProgress] = useState(() =>
+    Math.min(1, (secondsLeft * 1000) / PUSH_REQUEST_MAX_AGE_MS),
+  );
+  const displayedProgress = useRef(progress);
+  const previousDeadline = useRef(deadline);
+
+  useEffect(() => {
+    const from = displayedProgress.current;
+    const transitionStartedAt = Date.now();
+    const transitionDuration =
+      !useNativeTimer && !reduceMotion && deadline !== previousDeadline.current
+        ? Math.min(200, Math.max(0, deadline - transitionStartedAt))
+        : 0;
+    previousDeadline.current = deadline;
+    let timer = setTimeout(() => tick(), 0);
+
+    function tick(skipTransition = false) {
+      clearTimeout(timer);
+      const now = Date.now();
+      const remainingMs = Math.max(0, deadline - now);
+      setSecondsLeft(Math.ceil(remainingMs / 1000));
+
+      if (!useNativeTimer) {
+        const target = Math.min(1, remainingMs / PUSH_REQUEST_MAX_AGE_MS);
+        const elapsed = now - transitionStartedAt;
+        const fraction =
+          skipTransition || transitionDuration === 0 || remainingMs === 0
+            ? 1
+            : Math.min(1, Math.max(0, elapsed / transitionDuration));
+        displayedProgress.current = from + (target - from) * fraction;
+        setProgress(displayedProgress.current);
+      }
+
+      if (remainingMs > 0) {
+        const delay =
+          useNativeTimer || reduceMotion
+            ? remainingMs % 1000 || 1000
+            : Math.min(32, remainingMs);
+        timer = setTimeout(() => tick(skipTransition), delay);
+      }
+    }
+
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") tick(true);
+      else clearTimeout(timer);
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [deadline, reduceMotion, useNativeTimer]);
+
+  const minutes = Math.floor(secondsLeft / 60);
+  const seconds = String(secondsLeft % 60).padStart(2, "0");
+
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t`Time remaining`}
+      accessibilityValue={{ text: `${minutes}:${seconds}` }}
+    >
+      <RequestProgressBar
+        progress={progress}
+        timerDeadline={useNativeTimer ? deadline : undefined}
+      />
+    </View>
   );
 }
 
