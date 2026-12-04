@@ -4,7 +4,10 @@ import {
 } from "@/errors/challenge-polling";
 import { pollAllChallenges } from "@/services/challenge-polling";
 import { syncFcmRegistration } from "@/services/fcm-registration";
-import { useNotificationStore } from "@/stores/notification";
+import {
+  getFcmRegistrationTarget,
+  useNotificationStore,
+} from "@/stores/notification";
 import { usePushRequestStore } from "@/stores/push-request";
 import { useTokenStore } from "@/stores/token";
 import {
@@ -37,6 +40,10 @@ export function useChallengePolling() {
   const addPushRequest = usePushRequestStore((state) => state.addPushRequest);
 
   const pollChallenges = useCallback(async () => {
+    if (getFcmRegistrationTarget() === null) {
+      void useNotificationStore.getState().checkPermissions();
+    }
+
     // Prevent concurrent polling
     if (pollingRef.current) {
       console.log("Polling already in progress, skipping...");
@@ -54,12 +61,12 @@ export function useChallengePolling() {
     setIsPolling(true);
 
     try {
-      const fcmToken = useNotificationStore.getState().fcmToken;
+      const fcmToken = getFcmRegistrationTarget();
       void syncFcmRegistration(
         () => useTokenStore.getState().tokens,
         fcmToken,
         updateToken,
-        () => useNotificationStore.getState().fcmToken === fcmToken,
+        () => getFcmRegistrationTarget() === fcmToken,
       );
       console.log(`Starting challenge polling for ${tokens.length} tokens`);
       const result = await pollAllChallenges(tokens);

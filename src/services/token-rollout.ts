@@ -108,13 +108,13 @@ export async function performTokenRollout(
       }
     };
     checkEnrollmentExpiry();
-    // The backend requires the field, but accepts an empty Firebase token.
-    const fbToken = (await useNotificationStore.getState().getFcmToken()) ?? "";
-
     // Step 1: Generate RSA key pair
     currentStep = PushTokenRolloutState.RSAKeyGeneration;
     updateState(id, { rolloutState: currentStep });
     const pubkey = await generateRSAKeys(id);
+    checkEnrollmentExpiry();
+    // The backend requires the field, but accepts an empty Firebase token.
+    const fbToken = (await useNotificationStore.getState().getFcmToken()) ?? "";
     checkEnrollmentExpiry();
 
     // Step 2: Send public key to server

@@ -7,7 +7,7 @@ export type PushToken = {
   ttl: number;
   enrollmentCredential: string;
   enrollmentStartedAt?: number;
-  registeredFcmToken?: string;
+  registeredFcmToken?: string | null;
   sslVerify: boolean;
   imageUrl?: string;
   pin?: boolean;

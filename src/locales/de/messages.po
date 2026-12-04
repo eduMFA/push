@@ -17,7 +17,7 @@ msgstr ""
 msgid "{totalPending} requests are waiting. Review each one separately."
 msgstr "{totalPending} Anfragen warten. Prüfe jede einzeln."
 
-#: src/app/settings/index.tsx:128
+#: src/app/settings/index.tsx:209
 msgid "About"
 msgstr "Über"
 
@@ -48,7 +48,7 @@ msgstr "Kamerazugriff erlauben"
 msgid "Anonymous reports"
 msgstr "Anonyme Berichte"
 
-#: src/app/settings/index.tsx:67
+#: src/app/settings/index.tsx:100
 msgid "Appearance"
 msgstr "Darstellung"
 
@@ -64,7 +64,7 @@ msgstr "Anmeldungen in der App freigeben"
 msgid "Are you sure you want to delete this token?"
 msgstr "Möchtest du diesen Token wirklich löschen?"
 
-#: src/app/settings/index.tsx:53
+#: src/app/settings/index.tsx:80
 msgid "Automatic"
 msgstr "Automatisch"
 
@@ -89,7 +89,7 @@ msgstr "Kamerazugriff ist deaktiviert"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: src/app/settings/index.tsx:121
+#: src/app/settings/index.tsx:202
 msgid "Change the app language in system settings"
 msgstr "App-Sprache in den Systemeinstellungen ändern"
 
@@ -137,12 +137,12 @@ msgstr "Link konnte nicht geöffnet werden"
 msgid "Couldn’t open Settings"
 msgstr "Einstellungen konnten nicht geöffnet werden"
 
-#: src/app/settings/index.tsx:179
-#: src/app/settings/index.tsx:185
+#: src/app/settings/index.tsx:260
+#: src/app/settings/index.tsx:266
 msgid "Crash and error reports"
 msgstr "Absturz- und Fehlerberichte"
 
-#: src/app/settings/index.tsx:55
+#: src/app/settings/index.tsx:82
 msgid "Dark"
 msgstr "Dunkel"
 
@@ -203,12 +203,13 @@ msgstr "E-Mail (optional)"
 msgid "Enable camera access in Settings to scan QR codes."
 msgstr "Aktiviere den Kamerazugriff in den Einstellungen, um QR-Codes zu scannen."
 
+#: src/app/settings/index.tsx:166
 #: src/components/onboarding-sequence/step-actions.tsx:214
-#: src/components/token-home/notification-notice.tsx:43
+#: src/components/token-home/notification-notice.tsx:44
 msgid "Enable notifications"
 msgstr "Benachrichtigungen aktivieren"
 
-#: src/components/token-home/notification-notice.tsx:63
+#: src/components/token-home/notification-notice.tsx:64
 msgid "Enable notifications to receive push approval requests on this device."
 msgstr "Aktiviere Benachrichtigungen, um Push-Genehmigungsanfragen auf diesem Gerät zu empfangen."
 
@@ -254,7 +255,7 @@ msgstr "Token konnte nicht hinzugefügt werden"
 msgid "Feature request"
 msgstr "Funktionswunsch"
 
-#: src/app/settings/index.tsx:131
+#: src/app/settings/index.tsx:212
 msgid "Feedback"
 msgstr "Feedback"
 
@@ -277,7 +278,7 @@ msgstr "Feedback-Typ"
 msgid "Finalizing enrollment"
 msgstr "Registrierung wird abgeschlossen"
 
-#: src/app/settings/index.tsx:105
+#: src/app/settings/index.tsx:186
 #: src/hooks/use-feedback-form.ts:23
 msgid "General"
 msgstr "Allgemein"
@@ -286,6 +287,7 @@ msgstr "Allgemein"
 msgid "Generating keys"
 msgstr "Schlüssel werden generiert"
 
+#: src/app/settings/index.tsx:142
 #: src/components/onboarding-sequence.tsx:127
 msgid "Get notified when a sign-in needs your approval."
 msgstr "Lass dich benachrichtigen, wenn eine Anmeldung deine Genehmigung erfordert."
@@ -294,12 +296,12 @@ msgstr "Lass dich benachrichtigen, wenn eine Anmeldung deine Genehmigung erforde
 msgid "Get started"
 msgstr "Loslegen"
 
-#: src/app/settings/index.tsx:158
+#: src/app/settings/index.tsx:239
 msgid "GitHub"
 msgstr "GitHub"
 
-#: src/app/settings/index.tsx:108
-#: src/app/settings/index.tsx:114
+#: src/app/settings/index.tsx:189
+#: src/app/settings/index.tsx:195
 msgid "Haptics"
 msgstr "Haptik"
 
@@ -334,7 +336,7 @@ msgstr "Bezeichnung"
 msgid "Label required"
 msgstr "Bezeichnung erforderlich"
 
-#: src/app/settings/index.tsx:123
+#: src/app/settings/index.tsx:204
 msgid "Language"
 msgstr "Sprache"
 
@@ -350,7 +352,7 @@ msgstr "Lizenz"
 msgid "License information is unavailable."
 msgstr "Lizenzinformationen sind nicht verfügbar."
 
-#: src/app/settings/index.tsx:54
+#: src/app/settings/index.tsx:81
 msgid "Light"
 msgstr "Hell"
 
@@ -401,11 +403,12 @@ msgstr "Noch keine Token vorhanden"
 msgid "Not now"
 msgstr "Nicht jetzt"
 
+#: src/app/settings/index.tsx:138
 #: src/components/onboarding-sequence.tsx:121
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: src/components/token-home/notification-notice.tsx:58
+#: src/components/token-home/notification-notice.tsx:59
 msgid "Notifications are disabled"
 msgstr "Benachrichtigungen sind deaktiviert"
 
@@ -414,11 +417,11 @@ msgid "Notifications are enabled"
 msgstr "Benachrichtigungen sind aktiviert"
 
 #: src/components/onboarding-sequence/step-actions.tsx:136
-#: src/components/token-home/notification-notice.tsx:57
+#: src/components/token-home/notification-notice.tsx:58
 msgid "Notifications aren't ready yet"
 msgstr "Mitteilungen sind noch nicht bereit"
 
-#: src/components/token-home/notification-notice.tsx:62
+#: src/components/token-home/notification-notice.tsx:63
 msgid "Notifications couldn't be set up. Check your connection and device settings, then tap to try again. You can still open the app to check for requests."
 msgstr "Mitteilungen konnten nicht eingerichtet werden. Prüfe deine Verbindung und Geräteeinstellungen und tippe hier, um es erneut zu versuchen. Du kannst weiterhin die App öffnen, um nach Anfragen zu suchen."
 
@@ -434,8 +437,9 @@ msgstr "Mitteilungen konnten nicht eingerichtet werden. Prüfe deine Verbindung 
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Genehmige die Anmeldung nur, wenn du sie selbst gestartet hast. Lehne sie im Zweifel ab."
 
+#: src/app/settings/index.tsx:167
 #: src/components/onboarding-sequence/step-actions.tsx:194
-#: src/components/token-home/notification-notice.tsx:44
+#: src/components/token-home/notification-notice.tsx:45
 msgid "Open notification settings"
 msgstr "Benachrichtigungseinstellungen öffnen"
 
@@ -451,7 +455,7 @@ msgstr "Öffnen mit deiner Authenticator-App"
 msgid "Open your device’s Settings app and find eduMFA Push."
 msgstr "Öffne die Einstellungen deines Geräts und suche nach eduMFA Push."
 
-#: src/app/settings/index.tsx:170
+#: src/app/settings/index.tsx:251
 #: src/app/settings/licenses.tsx:84
 msgid "Open-source licenses"
 msgstr "Open-Source-Lizenzen"
@@ -481,15 +485,16 @@ msgstr "Bitte beschreibe dein Feedback."
 msgid "Poll only"
 msgstr "Nur Abruf"
 
+#: src/app/settings/index.tsx:145
 #: src/components/token-list-item.tsx:118
 msgid "Poll only. Open the app or pull down to check for requests."
 msgstr "Nur Abruf. Öffne die App oder ziehe nach unten, um nach Anfragen zu suchen."
 
-#: src/app/settings/index.tsx:175
+#: src/app/settings/index.tsx:256
 msgid "Privacy"
 msgstr "Datenschutz"
 
-#: src/app/settings/index.tsx:149
+#: src/app/settings/index.tsx:230
 #: src/components/feedback-form.android.tsx:255
 #: src/components/feedback-form.ios.tsx:188
 msgid "Privacy policy"
@@ -498,6 +503,11 @@ msgstr "Datenschutzerklärung"
 #: src/app/settings/license.tsx:61
 msgid "Project website"
 msgstr "Projektwebsite"
+
+#: src/app/settings/index.tsx:148
+#: src/app/settings/index.tsx:154
+msgid "Push notifications"
+msgstr "Push-Benachrichtigungen"
 
 #: src/components/activity-row.tsx:34
 msgid "Push request approved"
@@ -555,7 +565,7 @@ msgstr "Antwortverarbeitung fehlgeschlagen"
 msgid "Retry Rollout"
 msgstr "Rollout erneut versuchen"
 
-#: src/app/settings/index.tsx:137
+#: src/app/settings/index.tsx:218
 msgid "Review eduMFA Push"
 msgstr "eduMFA Push bewerten"
 
@@ -589,7 +599,7 @@ msgstr "Authenticator-Apps suchen"
 msgid "Search tokens"
 msgstr "Token suchen"
 
-#: src/app/settings/index.tsx:177
+#: src/app/settings/index.tsx:258
 msgid "Send anonymized crash and error diagnostics"
 msgstr "Anonymisierte Absturz- und Fehlerdiagnosen senden"
 
@@ -615,7 +625,7 @@ msgstr "Serverregistrierung fehlgeschlagen"
 msgid "Setting up notifications…"
 msgstr "Mitteilungen werden eingerichtet…"
 
-#: src/app/settings/index.tsx:201
+#: src/app/settings/index.tsx:282
 msgid "Settings"
 msgstr "Einstellungen"
 
@@ -661,7 +671,7 @@ msgstr "Die Serverantwort konnte nicht verarbeitet werden oder enthielt nicht da
 msgid "The token version is not supported by this app. Please update the app to the latest version or contact your institution for assistance."
 msgstr "Die Token-Version wird von dieser App nicht unterstützt. Bitte aktualisiere die App auf die neueste Version oder kontaktiere deine Institution für Unterstützung."
 
-#: src/app/settings/index.tsx:70
+#: src/app/settings/index.tsx:103
 msgid "Theme"
 msgstr "Erscheinungsbild"
 
@@ -702,7 +712,7 @@ msgid "Token version"
 msgstr "Token-Version"
 
 #: src/components/onboarding-sequence/step-actions.tsx:145
-#: src/components/token-home/notification-notice.tsx:41
+#: src/components/token-home/notification-notice.tsx:42
 msgid "Try again"
 msgstr "Erneut versuchen"
 
@@ -713,6 +723,10 @@ msgstr "Versuche einen anderen Token-Namen, Aussteller oder eine andere Seriennu
 #: src/components/onboarding-sequence/step-actions.tsx:185
 msgid "Turn on notifications in Settings so you can respond when a request arrives."
 msgstr "Aktiviere Benachrichtigungen in den Einstellungen, damit du reagieren kannst, sobald eine Anfrage eingeht."
+
+#: src/app/settings/index.tsx:144
+msgid "Turning off push notifications. The app will retry when you reopen or refresh it."
+msgstr "Push-Benachrichtigungen werden deaktiviert. Die App versucht es erneut, wenn du sie öffnest oder die Liste aktualisierst."
 
 #: src/components/token-detail/token-edit-content.tsx:40
 msgid "Update the display name for this token."
@@ -742,7 +756,7 @@ msgstr "Alle Aktivitäten anzeigen"
 msgid "We couldn’t confirm your response. Check your connection, then start a new sign-in."
 msgstr "Wir konnten deine Antwort nicht bestätigen. Prüfe deine Verbindung und starte dann eine neue Anmeldung."
 
-#: src/app/settings/index.tsx:164
+#: src/app/settings/index.tsx:245
 msgid "Website"
 msgstr "Webseite"
 

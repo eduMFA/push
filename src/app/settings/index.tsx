@@ -3,8 +3,11 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { SETTINGS_LINKS } from "@/constants/settings";
 import { Radii, Spacing, Typography } from "@/constants/theme";
+import { useNotificationStatus } from "@/hooks/use-notifications";
 import { useTheme } from "@/hooks/use-theme";
 import { useSettingsStore, type ThemePreference } from "@/stores/settings";
+import { useTokenStore } from "@/stores/token";
+import { PushTokenRolloutState } from "@/types/token";
 import {
   openAppSettings,
   openExternalLink,
@@ -30,6 +33,27 @@ export default function SettingsScreen() {
   const { t } = useLingui();
   const { bottom } = useSafeAreaInsets();
   const theme = useTheme();
+  const {
+    hasPermission,
+    isInitialized,
+    isPushUnavailable,
+    needsPermissionRequest,
+    permissionStatus,
+    pushNotificationsEnabled,
+    requestPermissions,
+  } = useNotificationStatus();
+  const hasDeregisteredPush = useSettingsStore(
+    (state) => state.hasDeregisteredPush,
+  );
+  const hasServerPushDestinations = useTokenStore((state) =>
+    state.tokens.some(
+      (token) =>
+        token.rolloutState === PushTokenRolloutState.Completed &&
+        token.registeredFcmToken !== null,
+    ),
+  );
+  const isPushDisablePending =
+    !hasDeregisteredPush || hasServerPushDestinations;
   const crashReportsEnabled = useSettingsStore(
     (state) => state.crashReportsEnabled,
   );
@@ -40,6 +64,9 @@ export default function SettingsScreen() {
   );
   const setHapticsEnabled = useSettingsStore(
     (state) => state.setHapticsEnabled,
+  );
+  const setPushNotificationsEnabled = useSettingsStore(
+    (state) => state.setPushNotificationsEnabled,
   );
   const setThemePreference = useSettingsStore(
     (state) => state.setThemePreference,
@@ -54,6 +81,12 @@ export default function SettingsScreen() {
     { label: t`Light`, value: "light" },
     { label: t`Dark`, value: "dark" },
   ];
+  const showPermissionAction =
+    pushNotificationsEnabled &&
+    isInitialized &&
+    !isPushUnavailable &&
+    (needsPermissionRequest || (permissionStatus !== null && !hasPermission));
+  const canRequestPermission = permissionStatus?.canAskAgain !== false;
 
   return (
     <>
@@ -100,6 +133,54 @@ export default function SettingsScreen() {
               );
             })}
           </View>
+        </Section>
+
+        <Section title={t`Notifications`}>
+          <SettingsRow
+            detail={
+              pushNotificationsEnabled
+                ? t`Get notified when a sign-in needs your approval.`
+                : isPushDisablePending
+                  ? t`Turning off push notifications. The app will retry when you reopen or refresh it.`
+                  : t`Poll only. Open the app or pull down to check for requests.`
+            }
+            icon={{ android: "notifications", ios: "bell" }}
+            label={t`Push notifications`}
+            trailing={
+              <Host matchContents>
+                <Switch
+                  onValueChange={setPushNotificationsEnabled}
+                  value={pushNotificationsEnabled}
+                  modifiers={[accessibilityLabel(t`Push notifications`)]}
+                />
+              </Host>
+            }
+          />
+          {showPermissionAction ? (
+            <>
+              <Divider />
+              <SettingsRow
+                icon={{ android: "settings", ios: "gearshape" }}
+                label={
+                  canRequestPermission
+                    ? t`Enable notifications`
+                    : t`Open notification settings`
+                }
+                onPress={
+                  canRequestPermission
+                    ? () => {
+                        requestPermissions().catch((error: unknown) => {
+                          console.warn(
+                            "Could not request notification permission.",
+                            error,
+                          );
+                        });
+                      }
+                    : openAppSettings
+                }
+              />
+            </>
+          ) : null}
         </Section>
 
         <Section title={t`General`}>

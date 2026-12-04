@@ -94,22 +94,21 @@ test.each([
   expect(getFcmToken).not.toHaveBeenCalled();
 });
 test("prevents concurrent enrollment and releases lock afterwards", async () => {
-  let resolveFcm: (value: string) => void = () => {
-    throw new Error("not initialized");
-  };
-  getFcmToken.mockReturnValue(
-    new Promise<string>((resolve) => {
-      resolveFcm = resolve;
-    }),
-  );
+  const fcm = deferred<string>();
+  const started = deferred<void>();
+  getFcmToken.mockImplementation(() => {
+    started.resolve();
+    return fcm.promise;
+  });
   const pending = performTokenRollout(token, updateState);
   expect(isTokenRollingOut(token.id)).toBe(true);
   expect((await performTokenRollout(token, updateState)).error?.message).toBe(
     "Already rolling out",
   );
   startPendingRollouts(() => [token], updateState);
+  await started.promise;
   expect(getFcmToken).toHaveBeenCalledTimes(1);
-  resolveFcm("fcm");
+  fcm.resolve("fcm");
   await pending;
   expect(isTokenRollingOut(token.id)).toBe(false);
 });

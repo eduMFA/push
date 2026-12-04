@@ -7,7 +7,10 @@ import { useHandleTokenUri } from "@/hooks/use-handle-token-uri";
 import { useTheme } from "@/hooks/use-theme";
 import { useSettingsStore } from "@/stores/settings";
 import { useTokenStore } from "@/stores/token";
-import { useNotificationStore } from "@/stores/notification";
+import {
+  getFcmRegistrationTarget,
+  useNotificationStore,
+} from "@/stores/notification";
 import { syncFcmRegistration } from "@/services/fcm-registration";
 import { activateCurrentLocale } from "@/utils/locale";
 import { withSentryRoot } from "@/utils/sentry";
@@ -69,19 +72,30 @@ function RootLayoutContent() {
   const hasHydratedSettings = useSettingsStore((state) => state.hasHydrated);
   const themePreference = useSettingsStore((state) => state.themePreference);
   const fcmToken = useNotificationStore((state) => state.fcmToken);
+  const pushNotificationsEnabled = useSettingsStore(
+    (state) => state.pushNotificationsEnabled,
+  );
+  const fcmRegistrationTarget = pushNotificationsEnabled
+    ? (fcmToken ?? undefined)
+    : null;
   const tokens = useTokenStore((state) => state.tokens);
   const handleTokenUri = useHandleTokenUri();
   const { pollChallenges } = useChallengePolling();
 
   useEffect(() => {
-    if (!hasCompletedOnboarding) return;
+    if (!hasHydratedSettings || !hasCompletedOnboarding) return;
     void syncFcmRegistration(
       () => useTokenStore.getState().tokens,
-      fcmToken,
+      fcmRegistrationTarget,
       useTokenStore.getState().updateToken,
-      () => useNotificationStore.getState().fcmToken === fcmToken,
+      () => getFcmRegistrationTarget() === fcmRegistrationTarget,
     );
-  }, [hasCompletedOnboarding, fcmToken, tokens]);
+  }, [
+    hasHydratedSettings,
+    hasCompletedOnboarding,
+    fcmRegistrationTarget,
+    tokens,
+  ]);
 
   useEffect(() => {
     Appearance.setColorScheme(
@@ -95,7 +109,7 @@ function RootLayoutContent() {
     colorScheme === "dark" ? "light-content" : "dark-content";
 
   useEffect(() => {
-    if (!hasCompletedOnboarding) {
+    if (!hasHydratedSettings || !hasCompletedOnboarding) {
       return;
     }
 
@@ -103,6 +117,7 @@ function RootLayoutContent() {
     startPendingRollouts();
     void pollChallenges();
   }, [
+    hasHydratedSettings,
     hasCompletedOnboarding,
     initializeNotifications,
     startPendingRollouts,

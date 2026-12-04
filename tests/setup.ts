@@ -21,6 +21,7 @@ jest.mock("expo-notifications", () => ({
   },
   AndroidImportance: { HIGH: 4 },
   DEFAULT_ACTION_IDENTIFIER: "expo.modules.notifications.actions.DEFAULT",
+  getDevicePushTokenAsync: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
   setNotificationChannelAsync: jest.fn(),

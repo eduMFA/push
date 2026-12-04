@@ -1,5 +1,6 @@
 import { useNotificationStore } from "@/stores/notification";
 import { usePushRequestStore } from "@/stores/push-request";
+import { useSettingsStore } from "@/stores/settings";
 import { useTokenStore } from "@/stores/token";
 import type {
   NotificationAction,
@@ -30,6 +31,9 @@ type NotificationActionHandler = (
 const handledNotificationResponseKeys = new Set<string>();
 
 export function useNotificationStatus() {
+  const pushNotificationsEnabled = useSettingsStore(
+    (state) => state.pushNotificationsEnabled,
+  );
   const isInitialized = useNotificationStore((state) => state.isInitialized);
   const permissionStatus = useNotificationStore(
     (state) => state.permissionStatus,
@@ -53,6 +57,7 @@ export function useNotificationStatus() {
     needsPermissionRequest: isInitialized && registrationStatus === "idle",
     permissionStatus,
     pushCapability,
+    pushNotificationsEnabled,
     registrationStatus,
     requestPermissions,
   };
@@ -73,6 +78,7 @@ export function useNotifications(onAction: NotificationActionHandler) {
 
   const handlePushRequest = useCallback(
     async (pushRequest: PushRequest) => {
+      if (!useSettingsStore.getState().pushNotificationsEnabled) return;
       console.log("Received push request:", pushRequest.id);
 
       const token = useTokenStore
@@ -111,7 +117,10 @@ export function useNotifications(onAction: NotificationActionHandler) {
       const currentToken = useTokenStore
         .getState()
         .tokens.find((t) => t.id === pushRequest.serial);
-      if (currentToken?.serverPublicKey === token.serverPublicKey) {
+      if (
+        useSettingsStore.getState().pushNotificationsEnabled &&
+        currentToken?.serverPublicKey === token.serverPublicKey
+      ) {
         addPushRequest(pushRequest);
       }
     },
@@ -156,7 +165,9 @@ export function useNotifications(onAction: NotificationActionHandler) {
         return;
       }
 
-      onAction(action, pushRequest);
+      if (useSettingsStore.getState().pushNotificationsEnabled) {
+        onAction(action, pushRequest);
+      }
     },
     [
       getPushRequestById,
@@ -196,6 +207,7 @@ export function useNotifications(onAction: NotificationActionHandler) {
       }
 
       handledNotificationResponseKeys.add(responseKey);
+      if (!useSettingsStore.getState().pushNotificationsEnabled) return;
 
       const data = getNotificationResponseData(response);
       console.debug("Notification response received:", { action, data });

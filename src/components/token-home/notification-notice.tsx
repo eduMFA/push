@@ -14,11 +14,12 @@ export function NotificationNotice() {
     isPushUnavailable,
     needsPermissionRequest,
     permissionStatus,
+    pushNotificationsEnabled,
     registrationStatus,
     requestPermissions,
   } = useNotificationStatus();
 
-  if (!isInitialized || isPushUnavailable) {
+  if (!pushNotificationsEnabled || !isInitialized || isPushUnavailable) {
     return null;
   }
 

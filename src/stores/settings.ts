@@ -10,8 +10,10 @@ type SettingsState = {
   crashReportsEnabled: boolean;
   hapticsEnabled: boolean;
   hasCompletedOnboarding: boolean;
+  hasDeregisteredPush: boolean;
   hasRequestedNotificationPermissions: boolean;
   hasHydrated: boolean;
+  pushNotificationsEnabled: boolean;
   themePreference: ThemePreference;
 };
 
@@ -21,6 +23,7 @@ type SettingsActions = {
   setCrashReportsEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setHasHydrated: (hasHydrated: boolean) => void;
+  setPushNotificationsEnabled: (enabled: boolean) => void;
   setThemePreference: (preference: ThemePreference) => void;
 };
 
@@ -31,7 +34,9 @@ type PersistedSettings = Pick<
   | "crashReportsEnabled"
   | "hapticsEnabled"
   | "hasCompletedOnboarding"
+  | "hasDeregisteredPush"
   | "hasRequestedNotificationPermissions"
+  | "pushNotificationsEnabled"
   | "themePreference"
 >;
 
@@ -41,8 +46,10 @@ export const useSettingsStore = create<SettingsStore>()(
       crashReportsEnabled: false,
       hapticsEnabled: true,
       hasCompletedOnboarding: false,
+      hasDeregisteredPush: false,
       hasRequestedNotificationPermissions: false,
       hasHydrated: false,
+      pushNotificationsEnabled: true,
       themePreference: "automatic",
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
       resetOnboarding: () => set({ hasCompletedOnboarding: false }),
@@ -55,6 +62,12 @@ export const useSettingsStore = create<SettingsStore>()(
         set({ hapticsEnabled: enabled });
       },
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
+      setPushNotificationsEnabled: (pushNotificationsEnabled) =>
+        set((state) =>
+          state.pushNotificationsEnabled === pushNotificationsEnabled
+            ? state
+            : { pushNotificationsEnabled, hasDeregisteredPush: false },
+        ),
       setThemePreference: (themePreference) => set({ themePreference }),
     }),
     {
@@ -64,8 +77,10 @@ export const useSettingsStore = create<SettingsStore>()(
         crashReportsEnabled: state.crashReportsEnabled,
         hapticsEnabled: state.hapticsEnabled,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
+        hasDeregisteredPush: state.hasDeregisteredPush,
         hasRequestedNotificationPermissions:
           state.hasRequestedNotificationPermissions,
+        pushNotificationsEnabled: state.pushNotificationsEnabled,
         themePreference: state.themePreference,
       }),
       onRehydrateStorage: () => (state) => {

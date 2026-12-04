@@ -12,8 +12,10 @@ beforeEach(async () => {
     crashReportsEnabled: false,
     hapticsEnabled: true,
     hasCompletedOnboarding: false,
+    hasDeregisteredPush: false,
     hasRequestedNotificationPermissions: false,
     hasHydrated: true,
+    pushNotificationsEnabled: true,
     themePreference: "automatic",
   });
 });
@@ -42,18 +44,26 @@ test("applies crash reporting consent and haptic preference", () => {
 test("rehydration restores preferences and initializes integrations", async () => {
   useSettingsStore.getState().setCrashReportsEnabled(true);
   useSettingsStore.getState().setHapticsEnabled(false);
-  useSettingsStore.setState({ hasRequestedNotificationPermissions: true });
+  useSettingsStore.getState().setPushNotificationsEnabled(false);
+  useSettingsStore.setState({
+    hasDeregisteredPush: true,
+    hasRequestedNotificationPermissions: true,
+  });
   const storage = useSettingsStore.persist.getOptions().storage;
   const snapshot = await storage?.getItem("settings-storage");
   expect(snapshot?.state).toEqual({
     crashReportsEnabled: true,
     hapticsEnabled: false,
     hasCompletedOnboarding: false,
+    hasDeregisteredPush: true,
     hasRequestedNotificationPermissions: true,
+    pushNotificationsEnabled: false,
     themePreference: "automatic",
   });
   await useSettingsStore.persist.rehydrate();
   expect(useSettingsStore.getState().hasHydrated).toBe(true);
+  expect(useSettingsStore.getState().pushNotificationsEnabled).toBe(false);
+  expect(useSettingsStore.getState().hasDeregisteredPush).toBe(true);
   expect(setSentryTrackingEnabled).toHaveBeenLastCalledWith(true);
   expect(Settings.enableHaptics).toHaveBeenLastCalledWith(false);
 });

@@ -10,13 +10,15 @@ const registrations = new Map<string, Promise<void>>();
 
 async function register(
   token: PushToken,
-  fcmToken: string,
+  fcmToken: string | null,
   isCurrent: () => boolean,
 ): Promise<boolean> {
   const timestamp = new Date().toISOString();
+  // eduMFA signs the Python representation of the JSON value.
+  const signedToken = fcmToken ?? "None";
   const signature = base64ToBase32(
     await signMessage(
-      `${fcmToken}|${token.id}|${timestamp}`,
+      `${signedToken}|${token.id}|${timestamp}`,
       token.id,
       SIGN_ALGORITHM,
     ),
@@ -43,12 +45,11 @@ async function register(
 
 export async function syncFcmRegistration(
   getTokens: TokenGetter,
-  fcmToken: string | null,
+  fcmToken: string | null | undefined,
   updateState: RolloutStateUpdater,
   isCurrent: () => boolean = () => true,
 ): Promise<void> {
-  // Do not erase an existing destination when Firebase is temporarily unavailable.
-  if (!fcmToken) return;
+  if (fcmToken === undefined) return;
   await Promise.all(
     getTokens().map(async ({ id }) => {
       const previous = registrations.get(id) ?? Promise.resolve();

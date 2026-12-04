@@ -64,10 +64,35 @@ test("retries rejected updates and keeps the previous registration until success
   expect(tokens[0].registeredFcmToken).toBe("new");
 });
 
-test("does not update incomplete enrollment or erase registration when FCM is unavailable", async () => {
+test("clears the server destination when push is switched off and restores it when enabled", async () => {
+  tokens.push({
+    ...tokens[0],
+    id: "another",
+    registeredFcmToken: "",
+  });
   await syncFcmRegistration(getTokens, null, updateState);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  for (const [, request] of fetchMock.mock.calls) {
+    const body: { serial: string; timestamp: string; new_fb_token: unknown } =
+      JSON.parse(String(request?.body));
+    expect(body.new_fb_token).toBeNull();
+    expect(signMessage).toHaveBeenCalledWith(
+      `None|${body.serial}|${body.timestamp}`,
+      body.serial,
+      "SHA256",
+    );
+  }
+  expect(tokens.map((token) => token.registeredFcmToken)).toEqual([null, null]);
+  await syncFcmRegistration(getTokens, null, updateState);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  await syncFcmRegistration(getTokens, "old", updateState);
+  expect(tokens[0].registeredFcmToken).toBe("old");
+});
+
+test("does not update incomplete enrollment or erase registration when FCM is unavailable", async () => {
+  await syncFcmRegistration(getTokens, undefined, updateState);
   tokens[0].rolloutState = State.Pending;
-  await syncFcmRegistration(getTokens, "new", updateState);
+  await syncFcmRegistration(getTokens, null, updateState);
   expect(fetchMock).not.toHaveBeenCalled();
 });
 

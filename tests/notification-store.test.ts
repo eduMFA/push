@@ -1,13 +1,20 @@
 import { deferred } from "./fixtures";
-import { useNotificationStore } from "@/stores/notification";
+import {
+  getFcmRegistrationTarget,
+  useNotificationStore,
+} from "@/stores/notification";
 import { useSettingsStore } from "@/stores/settings";
 import { setupNotificationCategories } from "@/utils/notification";
 import { getUtils, type Utils } from "@react-native-firebase/app";
 import {
+  deleteToken,
+  getAPNSToken,
   getMessaging,
   getToken,
   onTokenRefresh,
   registerDeviceForRemoteMessages,
+  setAPNSToken,
+  unregisterDeviceForRemoteMessages,
 } from "@react-native-firebase/messaging";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
@@ -26,11 +33,15 @@ jest.mock("@react-native-firebase/app", () => ({
   })),
 }));
 jest.mock("@react-native-firebase/messaging", () => ({
+  deleteToken: jest.fn(),
+  getAPNSToken: jest.fn(),
   getMessaging: jest.fn(() => "messaging"),
   getToken: jest.fn(),
   isDeviceRegisteredForRemoteMessages: jest.fn(() => false),
   onTokenRefresh: jest.fn(),
   registerDeviceForRemoteMessages: jest.fn(),
+  setAPNSToken: jest.fn(),
+  unregisterDeviceForRemoteMessages: jest.fn(),
 }));
 const mockGetPlayServicesStatus = jest.fn<
   Promise<Utils.PlayServicesAvailability>,
@@ -61,6 +72,10 @@ beforeEach(async () => {
   jest.replaceProperty(Platform, "OS", "android");
   jest.replaceProperty(Device, "isDevice", true);
   jest.mocked(getToken).mockReset().mockResolvedValue("fcm");
+  jest.mocked(getAPNSToken).mockReset().mockResolvedValue("abcd");
+  jest.mocked(setAPNSToken).mockResolvedValue(undefined);
+  jest.mocked(deleteToken).mockReset().mockResolvedValue(undefined);
+  jest.mocked(unregisterDeviceForRemoteMessages).mockResolvedValue(undefined);
   jest.mocked(setupNotificationCategories).mockResolvedValue(undefined);
   mockGetPlayServicesStatus.mockReset().mockResolvedValue(availability(0));
   jest.mocked(onTokenRefresh).mockReturnValue(unsubscribe);
@@ -72,6 +87,129 @@ beforeEach(async () => {
     .mockResolvedValue(permission);
 });
 afterEach(() => useNotificationStore.getState().reset());
+
+test("turning off push discards an in-flight registration until the user turns it back on", async () => {
+  const pendingToken = deferred<string>();
+  const registrationStarted = deferred<void>();
+  jest.mocked(getToken).mockImplementationOnce(() => {
+    registrationStarted.resolve();
+    return pendingToken.promise;
+  });
+  const store = useNotificationStore.getState();
+  const settings = useSettingsStore.getState();
+  const initialization = store.initialize();
+  await registrationStarted.promise;
+
+  settings.setPushNotificationsEnabled(false);
+  expect(deleteToken).not.toHaveBeenCalled();
+  pendingToken.resolve("old");
+  expect(await initialization).toBeNull();
+  expect(await store.checkPermissions()).toBeNull();
+  expect(deleteToken).toHaveBeenCalledTimes(1);
+  expect(unregisterDeviceForRemoteMessages).not.toHaveBeenCalled();
+  expect(await store.requestPermissions()).toBeNull();
+  expect(await store.getFcmToken()).toBeNull();
+  expect(getFcmRegistrationTarget()).toBeNull();
+  expect(onTokenRefresh).not.toHaveBeenCalled();
+  expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+
+  settings.setPushNotificationsEnabled(true);
+  expect(await store.getFcmToken()).toBe("fcm");
+  expect(getFcmRegistrationTarget()).toBe("fcm");
+});
+
+test("iOS re-enabling waits for deletion and supplies the APNs token before fetching a fresh FCM token", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  const deletion = deferred<void>();
+  const deletionStarted = deferred<void>();
+  const apnsToken = deferred<Notifications.DevicePushToken>();
+  const apnsRequestStarted = deferred<void>();
+  jest
+    .mocked(getAPNSToken)
+    .mockResolvedValueOnce("abcd")
+    .mockResolvedValueOnce(null);
+  jest
+    .mocked(Notifications.getDevicePushTokenAsync)
+    .mockImplementationOnce(() => {
+      apnsRequestStarted.resolve();
+      return apnsToken.promise;
+    });
+  jest
+    .mocked(getToken)
+    .mockResolvedValueOnce("fcm")
+    .mockImplementationOnce(async () => {
+      expect(setAPNSToken).toHaveBeenCalledWith(getMessaging(), "1234");
+      return "new-fcm";
+    });
+  jest.mocked(deleteToken).mockImplementationOnce(() => {
+    deletionStarted.resolve();
+    return deletion.promise;
+  });
+  const store = useNotificationStore.getState();
+  const settings = useSettingsStore.getState();
+  await store.initialize();
+
+  settings.setPushNotificationsEnabled(false);
+  await deletionStarted.promise;
+  expect(unregisterDeviceForRemoteMessages).toHaveBeenCalledTimes(1);
+  settings.setPushNotificationsEnabled(true);
+  const newRegistration = store.getFcmToken();
+  expect(getToken).toHaveBeenCalledTimes(1);
+
+  deletion.resolve();
+  await apnsRequestStarted.promise;
+  expect(getToken).toHaveBeenCalledTimes(1);
+  expect(useNotificationStore.getState().registrationStatus).toBe("pending");
+  apnsToken.resolve({ type: "ios", data: "1234" });
+  expect(await newRegistration).toBe("new-fcm");
+  expect(registerDeviceForRemoteMessages).toHaveBeenCalledTimes(2);
+  expect(getToken).toHaveBeenCalledTimes(2);
+});
+
+test("iOS times out waiting for APNs and retries without requesting FCM prematurely", async () => {
+  jest.useFakeTimers();
+  try {
+    jest.replaceProperty(Platform, "OS", "ios");
+    const apnsRequestStarted = deferred<void>();
+    jest.mocked(getAPNSToken).mockResolvedValueOnce(null);
+    jest
+      .mocked(Notifications.getDevicePushTokenAsync)
+      .mockImplementationOnce(() => {
+        apnsRequestStarted.resolve();
+        return deferred<Notifications.DevicePushToken>().promise;
+      });
+    const store = useNotificationStore.getState();
+    const initialization = store.initialize();
+    await apnsRequestStarted.promise;
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(await initialization).toBeNull();
+    expect(useNotificationStore.getState().registrationStatus).toBe("failed");
+    expect(getToken).not.toHaveBeenCalled();
+    expect(await store.getFcmToken()).toBe("fcm");
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("a failed deletion is retried and completion is saved across launches", async () => {
+  jest.mocked(deleteToken).mockRejectedValueOnce(new Error("offline"));
+  const store = useNotificationStore.getState();
+  useSettingsStore.getState().setPushNotificationsEnabled(false);
+  await store.checkPermissions();
+  expect(useSettingsStore.getState().hasDeregisteredPush).toBe(false);
+
+  await store.checkPermissions();
+  expect(useSettingsStore.getState().hasDeregisteredPush).toBe(true);
+  store.reset();
+  await useSettingsStore.persist.rehydrate();
+  await store.initialize();
+  await store.checkPermissions();
+  expect(deleteToken).toHaveBeenCalledTimes(2);
+  expect(getToken).not.toHaveBeenCalled();
+
+  useSettingsStore.getState().setPushNotificationsEnabled(true);
+  await store.getFcmToken();
+});
 
 test("startup, foreground checks, and enrollment leave FCM off before a permission request", async () => {
   useSettingsStore.setState({ hasRequestedNotificationPermissions: false });
