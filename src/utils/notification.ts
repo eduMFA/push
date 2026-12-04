@@ -168,6 +168,14 @@ export function getNotificationResponseData(
   return data;
 }
 
+export function getNotificationResponseSentAt(
+  response: Notifications.NotificationResponse,
+) {
+  const { date } = response.notification;
+  // Expo exposes the native date in seconds on iOS and milliseconds on Android.
+  return Platform.OS === "ios" ? date * 1000 : date;
+}
+
 export function getNotificationAction(
   actionIdentifier: string,
 ): NotificationAction | null {

@@ -13,7 +13,7 @@ msgstr ""
 "Plural-Forms: \n"
 "X-Generator: Poedit 3.8\n"
 
-#: src/components/push-request-popup.tsx:274
+#: src/components/push-request-popup.tsx:271
 msgid "{totalPending} requests are waiting. Review each one separately."
 msgstr "{totalPending} Anfragen warten. Prüfe jede einzeln."
 
@@ -52,7 +52,7 @@ msgstr "Anonyme Berichte"
 msgid "Appearance"
 msgstr "Darstellung"
 
-#: src/components/push-request-popup.tsx:285
+#: src/components/push-request-popup.tsx:282
 msgid "Approve"
 msgstr "Freigeben"
 
@@ -160,7 +160,7 @@ msgstr "Löschen"
 msgid "Delete token"
 msgstr "Token löschen"
 
-#: src/components/push-request-popup.tsx:280
+#: src/components/push-request-popup.tsx:277
 msgid "Deny"
 msgstr "Ablehnen"
 
@@ -433,7 +433,7 @@ msgstr "Mitteilungen konnten nicht eingerichtet werden. Prüfe deine Verbindung 
 #~ msgid "Older"
 #~ msgstr "Ältere"
 
-#: src/components/push-request-popup.tsx:264
+#: src/components/push-request-popup.tsx:261
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Genehmige die Anmeldung nur, wenn du sie selbst gestartet hast. Lehne sie im Zweifel ab."
 
@@ -550,7 +550,7 @@ msgstr "Zustellung von Anfragen"
 msgid "Requests are checked when you open the app or refresh the token list."
 msgstr "Anfragen werden beim Öffnen der App oder Aktualisieren der Token-Liste abgerufen."
 
-#: src/components/notification-handler.tsx:46
+#: src/components/notification-handler.tsx:81
 msgid "Response failed"
 msgstr "Antwort fehlgeschlagen"
 
@@ -569,7 +569,7 @@ msgstr "Rollout erneut versuchen"
 msgid "Review eduMFA Push"
 msgstr "eduMFA Push bewerten"
 
-#: src/components/push-request-popup.tsx:203
+#: src/components/push-request-popup.tsx:200
 msgid "Review sign-in"
 msgstr "Anmeldung prüfen"
 
@@ -752,7 +752,7 @@ msgstr "Version {itemVersion} · {itemLicense}"
 msgid "View all activity"
 msgstr "Alle Aktivitäten anzeigen"
 
-#: src/components/notification-handler.tsx:47
+#: src/components/notification-handler.tsx:82
 msgid "We couldn’t confirm your response. Check your connection, then start a new sign-in."
 msgstr "Wir konnten deine Antwort nicht bestätigen. Prüfe deine Verbindung und starte dann eine neue Anmeldung."
 

@@ -7,6 +7,7 @@ import {
   playNotificationSuccessHaptic,
   playNotificationWarningHaptic,
 } from "@/utils/haptics";
+import { isPushRequestExpired } from "@/utils/push-request";
 import { signMessage } from "@/utils/rsa";
 
 const responding = new Set<string>();
@@ -82,6 +83,9 @@ export async function handlePushAuthRequest(
   request: PushRequest,
   token: PushToken,
 ): Promise<PushAuthResponse> {
+  if (isPushRequestExpired(request.sentAt)) {
+    return { success: false, error: new Error("Push request expired.") };
+  }
   const isDeclined = request.status === PushRequestStatus.Declined;
   const responseId = `${token.id}|${request.nonce}`;
   if (request.serial !== token.id || responding.has(responseId)) {
@@ -104,6 +108,9 @@ export async function handlePushAuthRequest(
     console.debug("Signing message:", message);
 
     const signature = await signPushAuthMessage(message, token.id);
+    if (isPushRequestExpired(request.sentAt)) {
+      return { success: false, error: new Error("Push request expired.") };
+    }
 
     // Send to server
     timeout = setTimeout(() => controller.abort(), PUSH_RESPONSE_TIMEOUT_MS);

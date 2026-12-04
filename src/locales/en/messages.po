@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/components/push-request-popup.tsx:274
+#: src/components/push-request-popup.tsx:271
 msgid "{totalPending} requests are waiting. Review each one separately."
 msgstr "{totalPending} requests are waiting. Review each one separately."
 
@@ -52,7 +52,7 @@ msgstr "Anonymous reports"
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/components/push-request-popup.tsx:285
+#: src/components/push-request-popup.tsx:282
 msgid "Approve"
 msgstr "Approve"
 
@@ -160,7 +160,7 @@ msgstr "Delete"
 msgid "Delete token"
 msgstr "Delete token"
 
-#: src/components/push-request-popup.tsx:280
+#: src/components/push-request-popup.tsx:277
 msgid "Deny"
 msgstr "Deny"
 
@@ -433,7 +433,7 @@ msgstr "Notifications couldn't be set up. Check your connection and device setti
 #~ msgid "Older"
 #~ msgstr "Older"
 
-#: src/components/push-request-popup.tsx:264
+#: src/components/push-request-popup.tsx:261
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Only approve if you started this sign-in. If you are unsure, deny it."
 
@@ -550,7 +550,7 @@ msgstr "Request delivery"
 msgid "Requests are checked when you open the app or refresh the token list."
 msgstr "Requests are checked when you open the app or refresh the token list."
 
-#: src/components/notification-handler.tsx:46
+#: src/components/notification-handler.tsx:81
 msgid "Response failed"
 msgstr "Response failed"
 
@@ -569,7 +569,7 @@ msgstr "Retry Rollout"
 msgid "Review eduMFA Push"
 msgstr "Review eduMFA Push"
 
-#: src/components/push-request-popup.tsx:203
+#: src/components/push-request-popup.tsx:200
 msgid "Review sign-in"
 msgstr "Review sign-in"
 
@@ -752,7 +752,7 @@ msgstr "Version {itemVersion} · {itemLicense}"
 msgid "View all activity"
 msgstr "View all activity"
 
-#: src/components/notification-handler.tsx:47
+#: src/components/notification-handler.tsx:82
 msgid "We couldn’t confirm your response. Check your connection, then start a new sign-in."
 msgstr "We couldn’t confirm your response. Check your connection, then start a new sign-in."
 

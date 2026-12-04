@@ -14,10 +14,14 @@ import {
   getNotificationAction,
   getNotificationResponseData,
   getNotificationResponseKey,
+  getNotificationResponseSentAt,
   isNotificationPermissionEnabled,
   parsePushRequestFromNotificationData,
 } from "@/utils/notification";
-import { buildPushRequestSignedData } from "@/utils/push-request";
+import {
+  buildPushRequestSignedData,
+  isPushRequestExpired,
+} from "@/utils/push-request";
 import { verifyMessage } from "@/utils/rsa";
 import * as Notifications from "expo-notifications";
 import { useCallback, useEffect } from "react";
@@ -128,33 +132,38 @@ export function useNotifications(onAction: NotificationActionHandler) {
   );
 
   const handleNotificationAction = useCallback(
-    async (action: NotificationAction, data: NotificationResponseData) => {
+    async (
+      action: NotificationAction,
+      data: NotificationResponseData,
+      sentAt: number,
+    ) => {
+      if (isPushRequestExpired(sentAt)) return;
+
       // Try to find the push request by id or nonce
       const pushRequestId = data.pushRequestId;
       const nonce = data.nonce;
 
-      await pollChallenges();
-
-      let pushRequest: PushRequest | undefined;
-
-      if (pushRequestId) {
-        pushRequest = getPushRequestById(pushRequestId);
-      }
-
-      if (!pushRequest && nonce) {
-        pushRequest = getPushRequestByNonce(nonce);
-      }
+      const findPushRequest = () =>
+        (pushRequestId ? getPushRequestById(pushRequestId) : undefined) ??
+        (nonce ? getPushRequestByNonce(nonce) : undefined);
+      let pushRequest = findPushRequest();
 
       if (!pushRequest) {
         const parsedPushRequest = parsePushRequestFromNotificationData(
           data,
           pushRequestId ?? nonce ?? `notification-${Date.now()}`,
+          sentAt,
         );
 
         if (parsedPushRequest) {
           await handlePushRequest(parsedPushRequest);
           pushRequest = getPushRequestByNonce(parsedPushRequest.nonce);
         }
+      }
+
+      if (!pushRequest) {
+        await pollChallenges();
+        pushRequest = findPushRequest();
       }
 
       if (!pushRequest) {
@@ -165,8 +174,14 @@ export function useNotifications(onAction: NotificationActionHandler) {
         return;
       }
 
-      if (useSettingsStore.getState().pushNotificationsEnabled) {
-        onAction(action, pushRequest);
+      if (
+        useSettingsStore.getState().pushNotificationsEnabled &&
+        !isPushRequestExpired(sentAt)
+      ) {
+        onAction(action, {
+          ...pushRequest,
+          sentAt: Math.min(pushRequest.sentAt, sentAt),
+        });
       }
     },
     [
@@ -211,7 +226,11 @@ export function useNotifications(onAction: NotificationActionHandler) {
 
       const data = getNotificationResponseData(response);
       console.debug("Notification response received:", { action, data });
-      void handleNotificationAction(action, data);
+      void handleNotificationAction(
+        action,
+        data,
+        getNotificationResponseSentAt(response),
+      );
     };
 
     // Listen for notification responses (taps and action button presses)

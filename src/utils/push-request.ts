@@ -1,3 +1,16 @@
+export const PUSH_REQUEST_MAX_AGE_MS = 2 * 60 * 1000;
+
+export function getPushRequestDeadline(
+  sentAt: number,
+  maxAgeMs = PUSH_REQUEST_MAX_AGE_MS,
+) {
+  return Number.isFinite(sentAt) ? sentAt + maxAgeMs : -Infinity;
+}
+
+export function isPushRequestExpired(sentAt: number, now = Date.now()) {
+  return now >= getPushRequestDeadline(sentAt);
+}
+
 type PushRequestSignaturePayload = {
   nonce: string;
   question: string;

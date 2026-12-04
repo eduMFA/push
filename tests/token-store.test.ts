@@ -74,6 +74,7 @@ test("adds unique tokens, updates only matching token, and removes tokens", () =
   ]);
 });
 test("removing a token deletes its stored push requests of every status", async () => {
+  jest.spyOn(Date, "now").mockReturnValue(request.sentAt);
   const { addToken, removeToken } = useTokenStore.getState();
   const { addPushRequest, clearPushRequests } = usePushRequestStore.getState();
   clearPushRequests();

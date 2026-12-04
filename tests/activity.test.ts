@@ -5,6 +5,7 @@ import { PushRequestStatus } from "@/types/push-request";
 import { request } from "./fixtures";
 
 beforeEach(async () => {
+  jest.spyOn(Date, "now").mockReturnValue(request.sentAt);
   await useActivityStore.persist.rehydrate();
   useActivityStore.setState({ activities: [] });
   usePushRequestStore.getState().clearPushRequests();

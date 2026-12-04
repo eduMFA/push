@@ -8,7 +8,7 @@ import {
   playNotificationWarningHaptic,
 } from "@/utils/haptics";
 import { PushRequestStatus } from "@/types/push-request";
-import { token, request, response } from "./fixtures";
+import { token, request as requestFixture, response } from "./fixtures";
 
 jest.mock("@/utils/rsa", () => ({ signMessage: jest.fn() }));
 jest.mock("@/utils/haptics", () => ({
@@ -19,7 +19,9 @@ const fetchMock = jest.fn<
   Promise<Response>,
   [RequestInfo | URL, RequestInit?]
 >();
+let request: typeof requestFixture;
 beforeEach(() => {
+  request = { ...requestFixture, sentAt: Date.now() };
   globalThis.fetch = fetchMock;
   fetchMock
     .mockReset()
@@ -27,6 +29,23 @@ beforeEach(() => {
       response(200, { result: { status: true, value: true } }),
     );
   jest.mocked(signMessage).mockReset().mockResolvedValue("Zg==");
+});
+
+test("does not sign or submit a request at its expiry boundary", async () => {
+  jest.spyOn(Date, "now").mockReturnValue(request.sentAt + 120_000);
+  expect((await handlePushAuthRequest(request, token)).success).toBe(false);
+  expect(signMessage).not.toHaveBeenCalled();
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("does not submit a request that expires while signing", async () => {
+  const now = jest.spyOn(Date, "now").mockReturnValue(request.sentAt + 119_999);
+  jest.mocked(signMessage).mockImplementationOnce(async () => {
+    now.mockReturnValue(request.sentAt + 120_000);
+    return "Zg==";
+  });
+  expect((await handlePushAuthRequest(request, token)).success).toBe(false);
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test("does not treat HTTP 200 with a rejected signature as approval", async () => {

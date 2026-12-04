@@ -16,6 +16,7 @@ import {
   getNotificationAction,
   getNotificationResponseData,
   getNotificationResponseKey,
+  getNotificationResponseSentAt,
   isNotificationPermissionEnabled,
   isNotificationPermissionPending,
   parsePushRequest,
@@ -101,6 +102,16 @@ function notificationResponse(
     },
   };
 }
+
+test.each(["ios", "android"] as const)(
+  "normalizes the %s notification timestamp",
+  (os) => {
+    jest.replaceProperty(Platform, "OS", os);
+    expect(getNotificationResponseSentAt(notificationResponse())).toBe(
+      os === "ios" ? 123_000 : 123,
+    );
+  },
+);
 
 test("permission flags include provisional iOS permission", () => {
   expect(isNotificationPermissionEnabled(null)).toBe(false);

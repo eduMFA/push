@@ -7,8 +7,9 @@ import {
 import { usePushRequestStore } from "@/stores/push-request";
 import type { PushRequest } from "@/types/push-request";
 import { PushRequestStatus } from "@/types/push-request";
-import { useCallback, useRef } from "react";
-import { Alert } from "react-native";
+import { isPushRequestExpired } from "@/utils/push-request";
+import { useCallback, useEffect, useRef } from "react";
+import { Alert, AppState } from "react-native";
 import { useLingui } from "@lingui/react/macro";
 import { PushRequestPopup } from "./push-request-popup";
 
@@ -22,22 +23,56 @@ export function NotificationHandler() {
   const { pushRequests, updatePushRequestStatus } = usePushRequestStore();
   const responding = useRef(new Set<string>());
 
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    function checkExpiry() {
+      clearTimeout(timer);
+      const nextDeadline = usePushRequestStore
+        .getState()
+        .clearExpiredPushRequests(undefined, responding.current);
+
+      if (nextDeadline !== Infinity) {
+        timer = setTimeout(checkExpiry, Math.max(0, nextDeadline - Date.now()));
+      }
+    }
+
+    checkExpiry();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") checkExpiry();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [pushRequests]);
+
   const handleRequest = useCallback(
     async (request: PushRequest) => {
       const { getPushRequestById } = usePushRequestStore.getState();
+      const currentRequest = getPushRequestById(request.id);
       if (
         responding.current.has(request.id) ||
-        getPushRequestById(request.id)?.status !== PushRequestStatus.Pending
+        currentRequest?.status !== PushRequestStatus.Pending
       ) {
+        return;
+      }
+
+      const sentAt = Math.min(request.sentAt, currentRequest.sentAt);
+      if (isPushRequestExpired(sentAt)) {
+        updatePushRequestStatus(request.id, PushRequestStatus.Expired);
         return;
       }
 
       responding.current.add(request.id);
       try {
         const token = findTokenForPushRequest(request, tokens);
-        const result = token && (await handlePushAuthRequest(request, token));
+        const result =
+          token && (await handlePushAuthRequest({ ...request, sentAt }, token));
         if (result?.success) {
           updatePushRequestStatus(request.id, request.status);
+        } else if (isPushRequestExpired(sentAt)) {
+          updatePushRequestStatus(request.id, PushRequestStatus.Expired);
         } else if (
           getPushRequestById(request.id)?.status === PushRequestStatus.Pending
         ) {
