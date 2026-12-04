@@ -145,6 +145,8 @@ export function useDevMenu(): DevMenuSection[] {
       { type: ActivityType.EnrollmentCompleted, daysAgo: 7, minutesAgo: 58 },
       { type: ActivityType.PushReceived, daysAgo: 1, minutesAgo: 15 },
       { type: ActivityType.PushDenied, daysAgo: 1, minutesAgo: 14 },
+      { type: ActivityType.PushReceived, daysAgo: 0, minutesAgo: 10 },
+      { type: ActivityType.PushExpired, daysAgo: 0, minutesAgo: 8 },
       { type: ActivityType.PushReceived, daysAgo: 0, minutesAgo: 2 },
       { type: ActivityType.PushApproved, daysAgo: 0, minutesAgo: 1 },
     ] as const;

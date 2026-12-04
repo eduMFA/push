@@ -57,6 +57,17 @@ function pruneHandledRequests(requests: StoredPushRequest[], now: number) {
   );
 }
 
+function recordPushExpiry(request: PushRequest, timestamp: number) {
+  useActivityStore.getState().addActivity({
+    id: `expired-${request.serial}-${request.id}`,
+    tokenId: request.serial,
+    type: ActivityType.PushExpired,
+    timestamp,
+    pushRequestId: request.id,
+    title: request.title || undefined,
+  });
+}
+
 export const usePushRequestStore = create(
   persist<PushRequestState>(
     (set, get) => ({
@@ -95,6 +106,9 @@ export const usePushRequestStore = create(
             pushRequestId: request.id,
             title: request.title || undefined,
           });
+          if (storedRequest.status === PushRequestStatus.Expired) {
+            recordPushExpiry(storedRequest, now);
+          }
           return true;
         }
 
@@ -112,7 +126,9 @@ export const usePushRequestStore = create(
             : r,
         );
         set({ pushRequests: pruneHandledRequests(updatedRequests, now) });
-        if (
+        if (status === PushRequestStatus.Expired) {
+          recordPushExpiry(request, now);
+        } else if (
           status === PushRequestStatus.Accepted ||
           status === PushRequestStatus.Declined
         ) {
@@ -164,21 +180,27 @@ export const usePushRequestStore = create(
       clearExpiredPushRequests: (maxAgeMs, responding) => {
         const now = Date.now();
         const existingRequests = get().pushRequests;
-        let expired = false;
+        const expiredRequests: PushRequest[] = [];
         const updatedRequests = existingRequests.map((r) => {
           if (
             r.status === PushRequestStatus.Pending &&
             !responding?.has(r.id) &&
             now >= getPushRequestDeadline(r.sentAt, maxAgeMs)
           ) {
-            expired = true;
+            expiredRequests.push(r);
             return { ...r, status: PushRequestStatus.Expired, handledAt: now };
           }
           return r;
         });
         const retainedRequests = pruneHandledRequests(updatedRequests, now);
-        if (expired || retainedRequests.length !== existingRequests.length) {
+        if (
+          expiredRequests.length > 0 ||
+          retainedRequests.length !== existingRequests.length
+        ) {
           set({ pushRequests: retainedRequests });
+          for (const request of expiredRequests) {
+            recordPushExpiry(request, now);
+          }
         }
         return retainedRequests.reduce((nextDeadline, request) => {
           if (request.status !== PushRequestStatus.Pending) {

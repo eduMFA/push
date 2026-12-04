@@ -517,6 +517,10 @@ msgstr "Push request approved"
 msgid "Push request denied"
 msgstr "Push request denied"
 
+#: src/components/activity-row.tsx:42
+msgid "Push request expired"
+msgstr "Push request expired"
+
 #: src/components/activity-row.tsx:30
 msgid "Push request received"
 msgstr "Push request received"

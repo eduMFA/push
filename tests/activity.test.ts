@@ -31,6 +31,52 @@ test("a failed response does not appear as an approval or denial", () => {
   ).toEqual([ActivityType.PushReceived]);
 });
 
+test.each(["timer", "response", "hydration", "late delivery"] as const)(
+  "records a single token expiry after %s",
+  async (source) => {
+    const store = usePushRequestStore.getState();
+    if (source !== "late delivery") store.addPushRequest(request);
+    const expiredAt = request.sentAt + 120_000;
+    jest.mocked(Date.now).mockReturnValue(expiredAt);
+
+    switch (source) {
+      case "timer":
+        store.clearExpiredPushRequests();
+        break;
+      case "response":
+        store.updatePushRequestStatus(request.id, PushRequestStatus.Expired);
+        break;
+      case "hydration":
+        await usePushRequestStore.persist.rehydrate();
+        break;
+      case "late delivery":
+        store.addPushRequest(request);
+        break;
+    }
+
+    store.clearExpiredPushRequests();
+    store.addPushRequest(request);
+    jest.mocked(Date.now).mockReturnValue(expiredAt + 24 * 60 * 60 * 1000);
+    store.clearExpiredPushRequests();
+    expect(store.getPushRequestById(request.id)).toBeUndefined();
+    await useActivityStore.persist.rehydrate();
+    const { activities } = useActivityStore.getState();
+    expect(activities).toHaveLength(2);
+    expect(
+      activities.filter((entry) => entry.type === ActivityType.PushExpired),
+    ).toEqual([
+      {
+        id: `expired-${request.serial}-${request.id}`,
+        tokenId: request.serial,
+        type: ActivityType.PushExpired,
+        timestamp: expiredAt,
+        pushRequestId: request.id,
+        title: request.title,
+      },
+    ]);
+  },
+);
+
 test("merges persisted history with events received during startup", () => {
   const merge = useActivityStore.persist.getOptions().merge!;
   const saved = {

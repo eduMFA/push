@@ -5,6 +5,7 @@ export enum ActivityType {
   PushReceived = "push_received",
   PushApproved = "push_approved",
   PushDenied = "push_denied",
+  PushExpired = "push_expired",
 }
 
 export type Activity = {

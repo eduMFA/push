@@ -38,6 +38,10 @@ export const ActivityRow = memo(function ActivityRow({
       label: t`Push request denied`,
       color: theme.error,
     },
+    [ActivityType.PushExpired]: {
+      label: t`Push request expired`,
+      color: theme.neutralBar,
+    },
   } satisfies Record<ActivityType, { label: string; color: ColorValue }>;
   const event = content[activity.type];
   const timestamp = new Date(activity.timestamp).toLocaleString(undefined, {
