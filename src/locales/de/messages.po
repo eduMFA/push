@@ -259,7 +259,7 @@ msgstr "Funktionswunsch"
 msgid "Feedback"
 msgstr "Feedback"
 
-#: src/hooks/use-feedback-form.ts:77
+#: src/hooks/use-feedback-form.ts:72
 msgid "Feedback could not be sent. Please try again."
 msgstr "Feedback konnte nicht gesendet werden. Bitte versuche es erneut."
 
@@ -476,7 +476,7 @@ msgstr "Ausstehend"
 msgid "Place the QR code inside the frame"
 msgstr "Platziere den QR-Code im Rahmen"
 
-#: src/hooks/use-feedback-form.ts:56
+#: src/hooks/use-feedback-form.ts:51
 msgid "Please describe your feedback."
 msgstr "Bitte beschreibe dein Feedback."
 
