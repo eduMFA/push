@@ -72,6 +72,12 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: "settings-storage",
+      version: 1,
+      migrate: (persistedState) => ({
+        ...(persistedState as PersistedSettings),
+        // Version 0 only deleted the FCM token.
+        hasDeregisteredPush: false,
+      }),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         crashReportsEnabled: state.crashReportsEnabled,

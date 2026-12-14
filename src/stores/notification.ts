@@ -8,6 +8,10 @@ import { setupNotificationCategories } from "@/utils/notification";
 import { i18n } from "@lingui/core";
 import { getUtils } from "@react-native-firebase/app";
 import {
+  deleteInstallations,
+  getInstallations,
+} from "@react-native-firebase/installations";
+import {
   deleteToken,
   getAPNSToken,
   getMessaging,
@@ -168,7 +172,7 @@ export const useNotificationStore = create<
     if (!hasHydrated || hasDeregisteredPush) return;
 
     deregistrationPromise ??= (async () => {
-      // Wait until native registration settles before deleting its token.
+      // Wait until native registration settles before deleting the token and installation.
       await Promise.allSettled([pendingRegistration]);
       if (Platform.OS !== "ios" || Device.isDevice) {
         const messaging = getMessaging();
@@ -179,6 +183,7 @@ export const useNotificationStore = create<
         } finally {
           // Deleting the token revokes FCM registration in token mode.
           await deleteToken(messaging);
+          await deleteInstallations(getInstallations());
         }
       }
       if (!useSettingsStore.getState().pushNotificationsEnabled) {

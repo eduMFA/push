@@ -6,6 +6,7 @@ import {
 import { useSettingsStore } from "@/stores/settings";
 import { setupNotificationCategories } from "@/utils/notification";
 import { getUtils, type Utils } from "@react-native-firebase/app";
+import { deleteInstallations } from "@react-native-firebase/installations";
 import {
   deleteToken,
   getAPNSToken,
@@ -31,6 +32,10 @@ jest.mock("@react-native-firebase/app", () => ({
   getUtils: jest.fn(() => ({
     getPlayServicesStatus: mockGetPlayServicesStatus,
   })),
+}));
+jest.mock("@react-native-firebase/installations", () => ({
+  deleteInstallations: jest.fn(),
+  getInstallations: jest.fn(),
 }));
 jest.mock("@react-native-firebase/messaging", () => ({
   deleteToken: jest.fn(),
@@ -75,6 +80,7 @@ beforeEach(async () => {
   jest.mocked(getAPNSToken).mockReset().mockResolvedValue("abcd");
   jest.mocked(setAPNSToken).mockResolvedValue(undefined);
   jest.mocked(deleteToken).mockReset().mockResolvedValue(undefined);
+  jest.mocked(deleteInstallations).mockReset().mockResolvedValue(undefined);
   jest.mocked(unregisterDeviceForRemoteMessages).mockResolvedValue(undefined);
   jest.mocked(setupNotificationCategories).mockResolvedValue(undefined);
   mockGetPlayServicesStatus.mockReset().mockResolvedValue(availability(0));
@@ -102,10 +108,12 @@ test("turning off push discards an in-flight registration until the user turns i
 
   settings.setPushNotificationsEnabled(false);
   expect(deleteToken).not.toHaveBeenCalled();
+  expect(deleteInstallations).not.toHaveBeenCalled();
   pendingToken.resolve("old");
   expect(await initialization).toBeNull();
   expect(await store.checkPermissions()).toBeNull();
   expect(deleteToken).toHaveBeenCalledTimes(1);
+  expect(deleteInstallations).toHaveBeenCalledTimes(1);
   expect(unregisterDeviceForRemoteMessages).not.toHaveBeenCalled();
   expect(await store.requestPermissions()).toBeNull();
   expect(await store.getFcmToken()).toBeNull();
@@ -141,7 +149,7 @@ test("iOS re-enabling waits for deletion and supplies the APNs token before fetc
       expect(setAPNSToken).toHaveBeenCalledWith(getMessaging(), "1234");
       return "new-fcm";
     });
-  jest.mocked(deleteToken).mockImplementationOnce(() => {
+  jest.mocked(deleteInstallations).mockImplementationOnce(() => {
     deletionStarted.resolve();
     return deletion.promise;
   });
@@ -152,6 +160,7 @@ test("iOS re-enabling waits for deletion and supplies the APNs token before fetc
   settings.setPushNotificationsEnabled(false);
   await deletionStarted.promise;
   expect(unregisterDeviceForRemoteMessages).toHaveBeenCalledTimes(1);
+  expect(deleteToken).toHaveBeenCalledTimes(1);
   settings.setPushNotificationsEnabled(true);
   const newRegistration = store.getFcmToken();
   expect(getToken).toHaveBeenCalledTimes(1);
@@ -191,20 +200,59 @@ test("iOS times out waiting for APNs and retries without requesting FCM prematur
   }
 });
 
-test("a failed deletion is retried and completion is saved across launches", async () => {
-  jest.mocked(deleteToken).mockRejectedValueOnce(new Error("offline"));
-  const store = useNotificationStore.getState();
-  useSettingsStore.getState().setPushNotificationsEnabled(false);
-  await store.checkPermissions();
-  expect(useSettingsStore.getState().hasDeregisteredPush).toBe(false);
+test.each([
+  { deletion: "token", fail: deleteToken, installationAttempts: 1 },
+  {
+    deletion: "installation",
+    fail: deleteInstallations,
+    installationAttempts: 2,
+  },
+])(
+  "a failed $deletion deletion is retried and completion is saved across launches",
+  async ({ fail, installationAttempts }) => {
+    jest.mocked(fail).mockRejectedValueOnce(new Error("offline"));
+    const store = useNotificationStore.getState();
+    useSettingsStore.getState().setPushNotificationsEnabled(false);
+    await store.checkPermissions();
+    expect(useSettingsStore.getState().hasDeregisteredPush).toBe(false);
 
-  await store.checkPermissions();
-  expect(useSettingsStore.getState().hasDeregisteredPush).toBe(true);
-  store.reset();
+    await store.checkPermissions();
+    expect(useSettingsStore.getState().hasDeregisteredPush).toBe(true);
+    store.reset();
+    await useSettingsStore.persist.rehydrate();
+    await store.initialize();
+    await store.checkPermissions();
+    expect(deleteToken).toHaveBeenCalledTimes(2);
+    expect(deleteInstallations).toHaveBeenCalledTimes(installationAttempts);
+    expect(getToken).not.toHaveBeenCalled();
+
+    useSettingsStore.getState().setPushNotificationsEnabled(true);
+    await store.getFcmToken();
+  },
+);
+
+test("cleans up an existing Firebase installation after upgrading with push off", async () => {
+  const store = useNotificationStore.getState();
+  const { storage, name } = useSettingsStore.persist.getOptions();
+  if (!storage || !name) throw new Error("Missing settings storage");
+  const saved = await storage.getItem(name);
+  if (!saved) throw new Error("Missing persisted settings");
+  await storage.setItem(name, {
+    version: 0,
+    state: {
+      ...saved.state,
+      pushNotificationsEnabled: false,
+      hasDeregisteredPush: true,
+    },
+  });
+
   await useSettingsStore.persist.rehydrate();
   await store.initialize();
   await store.checkPermissions();
-  expect(deleteToken).toHaveBeenCalledTimes(2);
+
+  expect(deleteInstallations).toHaveBeenCalledTimes(1);
+  expect(useSettingsStore.getState().pushNotificationsEnabled).toBe(false);
+  expect(useSettingsStore.getState().hasDeregisteredPush).toBe(true);
   expect(getToken).not.toHaveBeenCalled();
 
   useSettingsStore.getState().setPushNotificationsEnabled(true);
