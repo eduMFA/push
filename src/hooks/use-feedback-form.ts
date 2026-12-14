@@ -43,11 +43,6 @@ export function useFeedbackForm() {
 
   const validateCurrentEmail = () => setEmailError(validateEmail(email));
 
-  const changeFeedbackType = (type: UserFeedbackType) => {
-    setFeedbackType(type);
-    setIncludeLogs(type === "bug_report");
-  };
-
   const submit = () => {
     const trimmedMessage = message.trim();
     const nextEmailError = validateEmail(email);
@@ -86,7 +81,7 @@ export function useFeedbackForm() {
     feedbackTypes,
     includeLogs,
     messageError,
-    setFeedbackType: changeFeedbackType,
+    setFeedbackType,
     setIncludeLogs,
     setName,
     submissionError,
