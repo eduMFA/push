@@ -67,6 +67,36 @@ test("supports tokens without server public key", async () => {
   expect((await pollChallengesForToken(token)).challenges).toHaveLength(1);
   expect(verifyMessage).not.toHaveBeenCalled();
 });
+test("returns a server image when polling succeeds without challenges", async () => {
+  const imageUrl = "https://example.org/token.png";
+  fetchMock.mockResolvedValue(
+    response(200, { result: { value: [] }, detail: { image: imageUrl } }),
+  );
+  const result = await pollAllChallenges([
+    { ...token, rolloutState: State.Completed },
+  ]);
+  expect(result).toMatchObject({
+    success: true,
+    challenges: [],
+    tokenResults: [{ tokenId: token.id, imageUrl }],
+  });
+});
+test.each([
+  "file:///private/token.png",
+  "https://name:password@example.org/",
+  "invalid",
+  42,
+])(
+  "ignores invalid image metadata %p while polling challenges",
+  async (image) => {
+    fetchMock.mockResolvedValue(
+      response(200, { result: { value: [request] }, detail: { image } }),
+    );
+    const result = await pollChallengesForToken(token);
+    expect(result.challenges).toHaveLength(1);
+    expect(result).not.toHaveProperty("imageUrl");
+  },
+);
 test.each([204, 404])("treats %s as no challenges", async (status) => {
   fetchMock.mockResolvedValue(response(status));
   await expect(pollChallengesForToken(token)).resolves.toEqual({

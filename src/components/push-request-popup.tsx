@@ -193,7 +193,8 @@ function PopupCard({
       >
         <TokenImage
           imageUrl={token?.imageUrl}
-          label={organizationName}
+          appearance={token?.appearance}
+          label={token?.label}
           size="medium"
           animated
           style={styles.organizationLogo}

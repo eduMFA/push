@@ -1,3 +1,5 @@
+import type { TokenAppearance } from "./token-appearance";
+
 export type PushToken = {
   id: string;
   version: number;
@@ -9,7 +11,8 @@ export type PushToken = {
   enrollmentStartedAt?: number;
   registeredFcmToken?: string | null;
   sslVerify: boolean;
-  imageUrl?: string;
+  imageUrl?: string | null;
+  appearance?: TokenAppearance;
   pin?: boolean;
   rolloutState: PushTokenRolloutState;
   publicKey?: string;

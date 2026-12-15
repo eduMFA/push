@@ -13,7 +13,7 @@ msgstr ""
 "Plural-Forms: \n"
 "X-Generator: Poedit 3.8\n"
 
-#: src/components/push-request-popup.tsx:279
+#: src/components/push-request-popup.tsx:280
 msgid "{totalPending} requests are waiting. Review each one separately."
 msgstr "{totalPending} Anfragen warten. Prüfe jede einzeln."
 
@@ -26,7 +26,7 @@ msgid "Accept"
 msgstr "Akzeptieren"
 
 #: src/app/token/activity.tsx:73
-#: src/components/token-detail/token-overview-content.tsx:222
+#: src/components/token-detail/token-overview-content.tsx:223
 msgid "Activity Log"
 msgstr "Aktivitätsprotokoll"
 
@@ -49,10 +49,12 @@ msgid "Anonymous reports"
 msgstr "Anonyme Berichte"
 
 #: src/app/settings/index.tsx:100
+#: src/components/token-detail/token-edit-content.android.tsx:41
+#: src/components/token-detail/token-edit-content.ios.tsx:129
 msgid "Appearance"
 msgstr "Darstellung"
 
-#: src/components/push-request-popup.tsx:294
+#: src/components/push-request-popup.tsx:295
 msgid "Approve"
 msgstr "Freigeben"
 
@@ -68,9 +70,17 @@ msgstr "Möchtest du diesen Token wirklich löschen?"
 msgid "Automatic"
 msgstr "Automatisch"
 
+#: src/components/token-detail/token-edit-content.ios.tsx:190
+msgid "Background"
+msgstr "Hintergrund"
+
 #: src/hooks/use-feedback-form.ts:22
 msgid "Bug report"
 msgstr "Fehlerbericht"
+
+#: src/constants/token-appearance.ts:17
+msgid "Butter yellow"
+msgstr "Buttergelb"
 
 #: src/components/feedback-form.android.tsx:254
 msgid "By sending feedback, you agree to the processing of your data under our"
@@ -118,6 +128,14 @@ msgstr "Aktivitätsprotokoll leeren?"
 msgid "Close"
 msgstr "Schließen"
 
+#: src/constants/token-appearance.ts:43
+msgid "Cloud"
+msgstr "Wolke"
+
+#: src/components/token-detail/token-appearance-picker.android.tsx:183
+msgid "Color"
+msgstr "Farbe"
+
 #: src/components/feedback-form.android.tsx:215
 #: src/components/feedback-form.ios.tsx:132
 msgid "Contact (optional)"
@@ -151,7 +169,7 @@ msgid "Decline"
 msgstr "Ablehnen"
 
 #: src/app/index.tsx:161
-#: src/app/token/[tokenId].tsx:183
+#: src/app/token/[tokenId].tsx:206
 #: src/hooks/use-delete-token-confirmation.ts:22
 msgid "Delete"
 msgstr "Löschen"
@@ -160,11 +178,11 @@ msgstr "Löschen"
 msgid "Delete token"
 msgstr "Token löschen"
 
-#: src/components/push-request-popup.tsx:289
+#: src/components/push-request-popup.tsx:290
 msgid "Deny"
 msgstr "Ablehnen"
 
-#: src/components/token-detail/token-overview-content.tsx:183
+#: src/components/token-detail/token-overview-content.tsx:184
 msgid "Details"
 msgstr "Details"
 
@@ -182,13 +200,17 @@ msgid "Done"
 msgstr "Fertig"
 
 #: src/app/index.tsx:147
-#: src/app/token/[tokenId].tsx:175
+#: src/app/token/[tokenId].tsx:198
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: src/components/token-detail/token-edit-content.tsx:33
+#: src/app/token/[tokenId].tsx:161
 msgid "Edit token"
 msgstr "Token bearbeiten"
+
+#: src/constants/token-appearance.ts:28
+msgid "Education"
+msgstr "Bildung"
 
 #: src/app/settings/licenses.tsx:31
 msgid "eduMFA Push uses {licenseCount} open-source packages. Package details are generated from the installed production dependency graph."
@@ -213,7 +235,7 @@ msgstr "Benachrichtigungen aktivieren"
 msgid "Enable notifications to receive push approval requests on this device."
 msgstr "Aktiviere Benachrichtigungen, um Push-Genehmigungsanfragen auf diesem Gerät zu empfangen."
 
-#: src/components/token-detail/token-detail-utils.ts:89
+#: src/components/token-detail/token-detail-utils.ts:93
 msgid "Enrolled"
 msgstr "Registriert"
 
@@ -229,7 +251,7 @@ msgstr "Die Registrierung ist abgelaufen. Scanne einen neuen Registrierungs-QR-C
 msgid "Enrollment failed"
 msgstr "Registrierung fehlgeschlagen"
 
-#: src/components/token-detail/token-detail-utils.ts:60
+#: src/components/token-detail/token-detail-utils.ts:64
 msgid "Enrollment response failed"
 msgstr "Registrierungsantwort fehlgeschlagen"
 
@@ -237,7 +259,7 @@ msgstr "Registrierungsantwort fehlgeschlagen"
 msgid "Enrollment started"
 msgstr "Registrierung gestartet"
 
-#: src/app/token/[tokenId].tsx:123
+#: src/app/token/[tokenId].tsx:128
 msgid "Enter a label for this token."
 msgstr "Gib eine Bezeichnung für dieses Token ein."
 
@@ -274,7 +296,7 @@ msgstr "Feedback-Details"
 msgid "Feedback type"
 msgstr "Feedback-Typ"
 
-#: src/components/token-detail/token-detail-utils.ts:85
+#: src/components/token-detail/token-detail-utils.ts:89
 msgid "Finalizing enrollment"
 msgstr "Registrierung wird abgeschlossen"
 
@@ -283,7 +305,7 @@ msgstr "Registrierung wird abgeschlossen"
 msgid "General"
 msgstr "Allgemein"
 
-#: src/components/token-detail/token-detail-utils.ts:77
+#: src/components/token-detail/token-detail-utils.ts:81
 msgid "Generating keys"
 msgstr "Schlüssel werden generiert"
 
@@ -300,6 +322,10 @@ msgstr "Loslegen"
 msgid "GitHub"
 msgstr "GitHub"
 
+#: src/constants/token-appearance.ts:41
+msgid "Globe"
+msgstr "Globus"
+
 #: src/app/settings/index.tsx:189
 #: src/app/settings/index.tsx:195
 msgid "Haptics"
@@ -313,26 +339,42 @@ msgstr "Teile Absturz- und Fehlerberichte, um die Zuverlässigkeit zu verbessern
 msgid "Help improve the app"
 msgstr "Hilf, die App zu verbessern"
 
+#: src/components/token-detail/token-appearance-options.ts:20
+#: src/components/token-detail/token-appearance-picker.android.tsx:209
+#: src/components/token-detail/token-edit-content.ios.tsx:172
+msgid "Icon"
+msgstr "Symbol"
+
 #: src/components/feedback-form.android.tsx:206
 #: src/components/feedback-form.ios.tsx:126
 msgid "Include logs"
 msgstr "Protokolle einschließen"
 
+#: src/constants/token-appearance.ts:36
+msgid "Institution"
+msgstr "Einrichtung"
+
 #: src/components/onboarding-sequence.tsx:116
 msgid "Keep your authentication tokens in one place and approve sign-ins securely from this device."
 msgstr "Bewahre deine Authentifizierungs-Token an einem Ort auf und genehmige Anmeldungen sicher von diesem Gerät aus."
 
-#: src/components/token-detail/token-detail-utils.ts:50
-#: src/components/token-detail/token-detail-utils.ts:79
+#: src/constants/token-appearance.ts:40
+msgid "Key"
+msgstr "Schlüssel"
+
+#: src/components/token-detail/token-detail-utils.ts:54
+#: src/components/token-detail/token-detail-utils.ts:83
 msgid "Key generation failed"
 msgstr "Schlüsselgenerierung fehlgeschlagen"
 
+#: src/components/token-detail/token-edit-content.ios.tsx:155
+#: src/components/token-detail/token-edit-content.ios.tsx:158
+#: src/components/token-detail/token-edit-content.ios.tsx:161
 #: src/components/token-detail/token-edit-form.android.tsx:36
-#: src/components/token-detail/token-edit-form.ios.tsx:34
 msgid "Label"
 msgstr "Bezeichnung"
 
-#: src/app/token/[tokenId].tsx:123
+#: src/app/token/[tokenId].tsx:128
 msgid "Label required"
 msgstr "Bezeichnung erforderlich"
 
@@ -340,9 +382,13 @@ msgstr "Bezeichnung erforderlich"
 msgid "Language"
 msgstr "Sprache"
 
-#: src/components/token-detail/token-overview-content.tsx:175
+#: src/components/token-detail/token-overview-content.tsx:176
 msgid "Last failed"
 msgstr "Zuletzt fehlgeschlagen"
+
+#: src/constants/token-appearance.ts:8
+msgid "Lavender"
+msgstr "Lavendel"
 
 #: src/app/settings/license.tsx:30
 msgid "License"
@@ -356,10 +402,26 @@ msgstr "Lizenzinformationen sind nicht verfügbar."
 msgid "Light"
 msgstr "Hell"
 
+#: src/components/token-detail/token-appearance-options.ts:23
+msgid "Logo"
+msgstr "Logo"
+
 #: src/components/feedback-form.android.tsx:213
 #: src/components/feedback-form.ios.tsx:127
 msgid "Logs provide more context and help us find the cause of the issue."
 msgstr "Protokolle liefern mehr Kontext und helfen uns, die Ursache des Problems zu finden."
+
+#: src/constants/token-appearance.ts:42
+msgid "Mail"
+msgstr "E-Mail"
+
+#: src/constants/token-appearance.ts:13
+msgid "Mint"
+msgstr "Mintgrün"
+
+#: src/components/token-detail/token-appearance-options.ts:19
+msgid "Monogram"
+msgstr "Monogramm"
 
 #: src/components/feedback-form.android.tsx:226
 #: src/components/feedback-form.ios.tsx:141
@@ -380,7 +442,7 @@ msgstr "Keine Anmeldeanfrage verpassen"
 #~ msgstr "Neuere"
 
 #: src/app/token/activity.tsx:111
-#: src/components/token-detail/token-overview-content.tsx:254
+#: src/components/token-detail/token-overview-content.tsx:255
 msgid "No interactions yet"
 msgstr "Noch keine Interaktionen"
 
@@ -433,7 +495,7 @@ msgstr "Mitteilungen konnten nicht eingerichtet werden. Prüfe deine Verbindung 
 #~ msgid "Older"
 #~ msgstr "Ältere"
 
-#: src/components/push-request-popup.tsx:269
+#: src/components/push-request-popup.tsx:270
 msgid "Only approve if you started this sign-in. If you are unsure, deny it."
 msgstr "Genehmige die Anmeldung nur, wenn du sie selbst gestartet hast. Lehne sie im Zweifel ab."
 
@@ -468,7 +530,11 @@ msgstr "ODER"
 msgid "Pair new Push Token"
 msgstr "Neues Push-Token koppeln"
 
-#: src/components/token-detail/token-detail-utils.ts:75
+#: src/constants/token-appearance.ts:14
+msgid "Peach"
+msgstr "Pfirsich"
+
+#: src/components/token-detail/token-detail-utils.ts:79
 msgid "Pending"
 msgstr "Ausstehend"
 
@@ -481,7 +547,7 @@ msgid "Please describe your feedback."
 msgstr "Bitte beschreibe dein Feedback."
 
 #: src/components/poll-only-icon.tsx:13
-#: src/components/token-detail/token-overview-content.tsx:201
+#: src/components/token-detail/token-overview-content.tsx:202
 msgid "Poll only"
 msgstr "Nur Abruf"
 
@@ -529,8 +595,8 @@ msgstr "Push-Anfrage empfangen"
 msgid "QR code scanner"
 msgstr "QR-Code-Scanner"
 
-#: src/components/token-detail/token-overview-content.tsx:146
-#: src/components/token-list-item.tsx:252
+#: src/components/token-detail/token-overview-content.tsx:147
+#: src/components/token-list-item.tsx:253
 msgid "Refresh failed"
 msgstr "Aktualisierung fehlgeschlagen"
 
@@ -538,19 +604,19 @@ msgstr "Aktualisierung fehlgeschlagen"
 msgid "Refreshing..."
 msgstr "Aktualisiere..."
 
-#: src/components/token-detail/token-detail-utils.ts:81
+#: src/components/token-detail/token-detail-utils.ts:85
 msgid "Registering public key"
 msgstr "Öffentlicher Schlüssel wird registriert"
 
-#: src/components/token-detail/token-detail-utils.ts:83
+#: src/components/token-detail/token-detail-utils.ts:87
 msgid "Registration failed"
 msgstr "Registrierung fehlgeschlagen"
 
-#: src/components/token-detail/token-overview-content.tsx:193
+#: src/components/token-detail/token-overview-content.tsx:194
 msgid "Request delivery"
 msgstr "Zustellung von Anfragen"
 
-#: src/components/token-detail/token-overview-content.tsx:209
+#: src/components/token-detail/token-overview-content.tsx:210
 msgid "Requests are checked when you open the app or refresh the token list."
 msgstr "Anfragen werden beim Öffnen der App oder Aktualisieren der Token-Liste abgerufen."
 
@@ -558,14 +624,14 @@ msgstr "Anfragen werden beim Öffnen der App oder Aktualisieren der Token-Liste 
 msgid "Response failed"
 msgstr "Antwort fehlgeschlagen"
 
-#: src/components/token-detail/token-detail-utils.ts:87
+#: src/components/token-detail/token-detail-utils.ts:91
 msgid "Response parsing failed"
 msgstr "Antwortverarbeitung fehlgeschlagen"
 
 #: src/app/index.tsx:141
-#: src/components/token-detail/token-overview-content.tsx:123
-#: src/components/token-detail/token-overview-content.tsx:133
-#: src/components/token-detail/token-overview-content.tsx:135
+#: src/components/token-detail/token-overview-content.tsx:124
+#: src/components/token-detail/token-overview-content.tsx:134
+#: src/components/token-detail/token-overview-content.tsx:136
 msgid "Retry Rollout"
 msgstr "Rollout erneut versuchen"
 
@@ -573,7 +639,7 @@ msgstr "Rollout erneut versuchen"
 msgid "Review eduMFA Push"
 msgstr "eduMFA Push bewerten"
 
-#: src/components/push-request-popup.tsx:208
+#: src/components/push-request-popup.tsx:209
 msgid "Review sign-in"
 msgstr "Anmeldung prüfen"
 
@@ -581,16 +647,21 @@ msgstr "Anmeldung prüfen"
 msgid "Rolling out..."
 msgstr "Rollout läuft..."
 
-#: src/components/token-detail/token-detail-utils.ts:65
+#: src/components/token-detail/token-detail-utils.ts:69
 #: src/components/token-list-item.tsx:224
 msgid "Rollout Failed"
 msgstr "Rollout fehlgeschlagen"
+
+#: src/constants/token-appearance.ts:15
+msgid "Rose"
+msgstr "Rosa"
 
 #: src/components/onboarding-sequence/step-actions.tsx:95
 msgid "Running in the iOS simulator"
 msgstr "Im iOS-Simulator ausgeführt"
 
-#: src/app/token/[tokenId].tsx:168
+#: src/app/token/[tokenId].tsx:189
+#: src/app/token/[tokenId].tsx:195
 msgid "Save"
 msgstr "Speichern"
 
@@ -613,15 +684,15 @@ msgstr "Anonymisierte Absturz- und Fehlerdiagnosen senden"
 msgid "Send feedback"
 msgstr "Feedback senden"
 
-#: src/components/token-detail/token-overview-content.tsx:213
+#: src/components/token-detail/token-overview-content.tsx:214
 msgid "Serial"
 msgstr "Seriennummer"
 
-#: src/components/token-detail/token-overview-content.tsx:158
+#: src/components/token-detail/token-overview-content.tsx:159
 msgid "Server message"
 msgstr "Servernachricht"
 
-#: src/components/token-detail/token-detail-utils.ts:55
+#: src/components/token-detail/token-detail-utils.ts:59
 msgid "Server registration failed"
 msgstr "Serverregistrierung fehlgeschlagen"
 
@@ -637,11 +708,19 @@ msgstr "Einstellungen"
 msgid "Share anonymous reports"
 msgstr "Anonyme Berichte teilen"
 
+#: src/constants/token-appearance.ts:39
+msgid "Shield"
+msgstr "Schild"
+
 #: src/components/onboarding-sequence/step-actions.tsx:187
 msgid "Sign-in requests may go unnoticed"
 msgstr "Anmeldeanfragen können unbemerkt bleiben"
 
-#: src/components/token-detail/token-overview-content.tsx:186
+#: src/constants/token-appearance.ts:12
+msgid "Sky blue"
+msgstr "Himmelblau"
+
+#: src/components/token-detail/token-overview-content.tsx:187
 msgid "Status"
 msgstr "Status"
 
@@ -655,7 +734,7 @@ msgstr "Feedback senden"
 msgid "Thank you for your feedback"
 msgstr "Vielen Dank für dein Feedback"
 
-#: src/components/token-detail/token-detail-utils.ts:49
+#: src/components/token-detail/token-detail-utils.ts:53
 msgid "The device could not create the RSA key pair required for this token. Retry rollout and keep the app open while it runs."
 msgstr "Das Gerät konnte das für diesen Token erforderliche RSA-Schlüsselpaar nicht erstellen. Versuche den Rollout erneut und lasse die App währenddessen geöffnet."
 
@@ -667,7 +746,7 @@ msgstr "Der bereitgestellte QR-Code ist kein gültiger eduMFA-Token."
 msgid "The QR code isn't supported by this app. Please use a general Authenticator app."
 msgstr "Der QR-Code wird von dieser App nicht unterstützt. Bitte verwenden Sie eine allgemeine Authenticator-App."
 
-#: src/components/token-detail/token-detail-utils.ts:59
+#: src/components/token-detail/token-detail-utils.ts:63
 msgid "The server response could not be parsed or did not include the expected token material."
 msgstr "Die Serverantwort konnte nicht verarbeitet werden oder enthielt nicht das erwartete Tokenmaterial."
 
@@ -687,35 +766,35 @@ msgstr "Dieses Gerät kann keine Push-Mitteilungen empfangen. Öffne eduMFA Push
 msgid "This permanently removes all activity for this token."
 msgstr "Dadurch werden alle Aktivitäten für dieses Token dauerhaft entfernt."
 
-#: src/components/token-detail/token-detail-utils.ts:21
+#: src/components/token-detail/token-detail-utils.ts:22
 msgid "This token could not be refreshed because the push service could not be reached. Check your connection or try again later."
 msgstr "Dieses Token konnte nicht aktualisiert werden, weil der Push-Dienst nicht erreichbar war. Prüfe deine Verbindung oder versuche es später erneut."
 
-#: src/components/token-detail/token-detail-utils.ts:20
+#: src/components/token-detail/token-detail-utils.ts:21
 msgid "This token could not be refreshed. It may have been removed on the server or the institution hosting the push service may be having a technical issue."
 msgstr "Dieses Token konnte nicht aktualisiert werden. Es wurde möglicherweise auf dem Server entfernt oder die Institution, die den Push-Dienst betreibt, hat ein technisches Problem."
 
-#: src/components/token-detail/token-detail-utils.ts:54
+#: src/components/token-detail/token-detail-utils.ts:58
 msgid "This token could not be registered with the enrollment server. Check your connection or try again later."
 msgstr "Dieses Token konnte nicht beim Registrierungsserver registriert werden. Prüfe deine Verbindung oder versuche es später erneut."
 
-#: src/components/token-detail/token-detail-utils.ts:64
+#: src/components/token-detail/token-detail-utils.ts:68
 msgid "This token did not finish enrollment and cannot receive push requests until rollout succeeds."
 msgstr "Dieses Token hat die Registrierung nicht abgeschlossen und kann keine Push-Anfragen empfangen, bis der Rollout erfolgreich ist."
 
-#: src/components/push-request-popup.tsx:371
+#: src/components/push-request-popup.tsx:372
 msgid "Time remaining"
 msgstr "Verbleibende Zeit"
 
-#: src/components/token-detail/token-edit-form.ios.tsx:30
-msgid "Token"
-msgstr "Token"
+#: src/components/token-detail/token-edit-form.ios.tsx:29
+#~ msgid "Token"
+#~ msgstr "Token"
 
-#: src/components/token-detail/token-overview-content.tsx:261
+#: src/components/token-detail/token-overview-content.tsx:262
 msgid "Token approvals, denials, push requests, and enrollment activity will appear here."
 msgstr "Token-Genehmigungen, Ablehnungen, Push-Anfragen und Registrierungsaktivitäten werden hier angezeigt."
 
-#: src/components/token-detail/token-overview-content.tsx:214
+#: src/components/token-detail/token-overview-content.tsx:215
 msgid "Token version"
 msgstr "Token-Version"
 
@@ -737,8 +816,12 @@ msgid "Turning off push notifications. The app will retry when you reopen or ref
 msgstr "Push-Benachrichtigungen werden deaktiviert. Die App versucht es erneut, wenn du sie öffnest oder die Liste aktualisierst."
 
 #: src/components/token-detail/token-edit-content.tsx:40
-msgid "Update the display name for this token."
-msgstr "Aktualisiere den Anzeigenamen für diesen Token."
+#~ msgid "Update the display name for this token."
+#~ msgstr "Aktualisiere den Anzeigenamen für diesen Token."
+
+#: src/components/token-detail/token-edit-content.tsx:42
+#~ msgid "Update this token’s label and appearance."
+#~ msgstr "Ändere den Namen und das Erscheinungsbild dieses Tokens."
 
 #: src/components/token-add/upload-qr-code-button.tsx:80
 msgid "Upload QR Code"
@@ -756,7 +839,7 @@ msgstr "Scanne einen QR-Code mit deiner Kamera."
 msgid "Version {itemVersion} · {itemLicense}"
 msgstr "Version {itemVersion} · {itemLicense}"
 
-#: src/components/token-detail/token-overview-content.tsx:244
+#: src/components/token-detail/token-overview-content.tsx:245
 msgid "View all activity"
 msgstr "Alle Aktivitäten anzeigen"
 
@@ -780,6 +863,10 @@ msgstr "Willkommen bei <0/>"
 #: src/components/feedback-form.ios.tsx:113
 msgid "What would you like us to know?"
 msgstr "Was möchtest du uns mitteilen?"
+
+#: src/constants/token-appearance.ts:32
+msgid "Work"
+msgstr "Arbeit"
 
 #: src/components/onboarding-sequence.tsx:126
 msgid "You can still approve sign-ins on this device, even without push notifications."

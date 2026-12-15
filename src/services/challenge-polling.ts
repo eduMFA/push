@@ -25,6 +25,19 @@ interface ChallengeResponse {
   url: string;
 }
 
+function getPolledImageUrl(value: unknown): string | undefined {
+  if (typeof value !== "string") return;
+
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && !url.username && !url.password) {
+      return url.href;
+    }
+  } catch {
+    // Image metadata is optional and should never interrupt challenge polling.
+  }
+}
+
 /**
  * Generate an ISO 8601 timestamp for the polling request
  */
@@ -144,7 +157,11 @@ export async function pollChallengesForToken(
       };
     }
 
-    const data = await response.json();
+    const data: {
+      result?: { value?: ChallengeResponse[] };
+      detail?: { image?: unknown };
+    } | null = await response.json();
+    const imageUrl = getPolledImageUrl(data?.detail?.image);
 
     const challenges: PushRequest[] = [];
     for (const challengeData of data?.result?.value || []) {
@@ -155,7 +172,7 @@ export async function pollChallengesForToken(
     }
 
     console.log(`Found ${challenges.length} challenges for token ${token.id}`);
-    return { success: true, challenges };
+    return { success: true, challenges, ...(imageUrl && { imageUrl }) };
   } catch (error) {
     console.error(`Error polling challenges for token ${token.id}:`, error);
     return {
@@ -204,6 +221,7 @@ export async function pollAllChallenges(
         tokenId: token.id,
         success: result.value.success,
         error: result.value.error,
+        ...(result.value.imageUrl && { imageUrl: result.value.imageUrl }),
       });
     } else {
       const error =

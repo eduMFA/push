@@ -8,6 +8,7 @@ import type {
   RefreshErrorDetails,
   RolloutFailureDetails,
 } from "@/types/token-detail";
+import { getTokenAppearance } from "@/types/token-appearance";
 import { type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 
@@ -26,7 +27,10 @@ export function getParamValue(value: string | string[] | undefined) {
 }
 
 export function getEditableTokenFields(token: PushToken): EditableTokenFields {
-  return { label: token.label };
+  return {
+    label: token.label,
+    appearance: getTokenAppearance(token.appearance, token.imageUrl),
+  };
 }
 
 export function formatTimestamp(timestamp: number | undefined) {

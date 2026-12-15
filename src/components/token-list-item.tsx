@@ -229,6 +229,7 @@ const TokenListItemContent = memo(function TokenListItemContent({
         <View collapsable={false} style={tokenContainerStyle}>
           <TokenImage
             imageUrl={token.imageUrl}
+            appearance={token.appearance}
             label={token.label}
             animated
             size="small"

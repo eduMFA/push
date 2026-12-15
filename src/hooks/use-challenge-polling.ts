@@ -80,6 +80,7 @@ export function useChallengePolling() {
           continue;
         }
         updateToken(tokenResult.tokenId, {
+          ...(tokenResult.imageUrl && { imageUrl: tokenResult.imageUrl }),
           lastRefreshResult: {
             status: tokenResult.success
               ? PushTokenRefreshStatus.Success

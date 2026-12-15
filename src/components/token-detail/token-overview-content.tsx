@@ -87,6 +87,7 @@ export function TokenOverviewContent({
       <View style={styles.hero}>
         <TokenImage
           imageUrl={token.imageUrl}
+          appearance={token.appearance}
           label={token.label}
           size="large"
           style={styles.heroImage}

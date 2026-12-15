@@ -21,7 +21,34 @@ test("normalizes route parameters and editable fields", () => {
   expect(getParamValue(["first", "second"])).toBe("first");
   expect(getParamValue([])).toBeUndefined();
   expect(getParamValue(undefined)).toBeUndefined();
-  expect(getEditableTokenFields(token)).toEqual({ label: "Account" });
+  expect(getEditableTokenFields(token)).toEqual({
+    label: "Account",
+    appearance: { type: "monogram", color: "lavender", icon: "education" },
+  });
+  const imageUrl = "https://example.com/image.png";
+  expect(getEditableTokenFields({ ...token, imageUrl }).appearance.type).toBe(
+    "image",
+  );
+  const imageAppearance = {
+    type: "image",
+    color: "lavender",
+    icon: "education",
+  } as const;
+  expect(
+    getEditableTokenFields({ ...token, imageUrl, appearance: imageAppearance })
+      .appearance.type,
+  ).toBe("image");
+  expect(
+    getEditableTokenFields({ ...token, appearance: imageAppearance }).appearance
+      .type,
+  ).toBe("monogram");
+  const appearance = { type: "icon", color: "mint", icon: "work" } as const;
+  expect(getEditableTokenFields({ ...token, appearance }).appearance).toEqual(
+    appearance,
+  );
+  expect(
+    getEditableTokenFields({ ...token, imageUrl, appearance }).appearance,
+  ).toEqual(appearance);
 });
 test("formats valid timestamp and handles missing timestamps", () => {
   expect(formatTimestamp(undefined)).toBeNull();

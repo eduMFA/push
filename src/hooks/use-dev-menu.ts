@@ -12,13 +12,16 @@ import CheckCircleSymbol from "@expo/material-symbols/check_circle.xml";
 import ClearAllSymbol from "@expo/material-symbols/clear_all.xml";
 import CodeSymbol from "@expo/material-symbols/code.xml";
 import DeleteSymbol from "@expo/material-symbols/delete.xml";
+import ImageSymbol from "@expo/material-symbols/image.xml";
 import KeySymbol from "@expo/material-symbols/key.xml";
 import NotificationAddSymbol from "@expo/material-symbols/notification_add.xml";
 import NotificationsSymbol from "@expo/material-symbols/notifications.xml";
 import PlayArrowSymbol from "@expo/material-symbols/play_arrow.xml";
 import RestartAltSymbol from "@expo/material-symbols/restart_alt.xml";
 import SyncSymbol from "@expo/material-symbols/sync.xml";
-import { Alert } from "react-native";
+import { Alert, Image, type ImageSourcePropType } from "react-native";
+
+const sampleArtwork: ImageSourcePropType = require("../../assets/app-icons/icon-default.png");
 
 function createSampleTokens(amount: number): PushToken[] {
   const batchId = Date.now();
@@ -89,6 +92,21 @@ export function useDevMenu(): DevMenuSection[] {
 
   const spawnSampleTokens = (amount: number) => {
     createSampleTokens(amount).forEach(addToken);
+  };
+
+  const spawnSampleImageToken = () => {
+    const imageUrl = Image.resolveAssetSource(sampleArtwork)?.uri;
+    if (!imageUrl) {
+      Alert.alert("Could not load sample image");
+      return;
+    }
+
+    const [sample] = createSampleTokens(1);
+    addToken({
+      ...sample,
+      label: "Sample Logo",
+      imageUrl,
+    });
   };
 
   const clearAllTokens = () => {
@@ -214,6 +232,13 @@ export function useDevMenu(): DevMenuSection[] {
           key: "tokens-spawn-10",
           label: "Spawn Sample 10",
           onPress: () => spawnSampleTokens(10),
+        },
+        {
+          androidIcon: ImageSymbol,
+          iosIcon: "photo",
+          key: "tokens-spawn-image",
+          label: "Spawn Sample With Logo",
+          onPress: spawnSampleImageToken,
         },
         {
           androidIcon: CodeSymbol,

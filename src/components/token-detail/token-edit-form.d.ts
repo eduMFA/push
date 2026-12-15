@@ -1,9 +1,7 @@
-import type { EditableTokenFields } from "@/types/token-detail";
-
 export declare function TokenEditForm({
-  fields,
-  onChange,
+  label,
+  onLabelChange,
 }: {
-  fields: EditableTokenFields;
-  onChange: (fields: EditableTokenFields) => void;
+  label: string;
+  onLabelChange: (label: string) => void;
 }): React.JSX.Element;

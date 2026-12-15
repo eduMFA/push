@@ -1,10 +1,16 @@
 import { Image } from "expo-image";
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { StyleSheet, View, ViewStyle } from "react-native";
 import SquircleView from "react-native-fast-squircle";
 
 import { Spacing, Typography } from "@/constants/theme";
+import { tokenColors, tokenIcons } from "@/constants/token-appearance";
 import { useTheme } from "@/hooks/use-theme";
+import {
+  getTokenAppearance,
+  type TokenAppearance,
+} from "@/types/token-appearance";
 import { ThemedText } from "./themed-text";
 
 function getInitials(label?: string | null) {
@@ -25,20 +31,25 @@ function getInitials(label?: string | null) {
 
 export function TokenImage({
   imageUrl,
+  appearance,
   label,
   size,
   style,
   animated,
 }: {
   imageUrl?: string | null;
+  appearance?: TokenAppearance;
   label?: string | null;
   size?: "small" | "medium" | "large" | "xlarge";
   style?: ViewStyle;
   animated?: boolean;
 }) {
   const theme = useTheme();
-  const borderColor = theme.border;
-  const fallbackBackgroundColor = theme.fill;
+  const { type, color, icon } = getTokenAppearance(appearance, imageUrl);
+  const { background, foreground } = tokenColors[color];
+  const imageUri = type === "image" ? imageUrl : undefined;
+  const [failedUri, setFailedUri] = useState<string>();
+  const visibleImageUri = imageUri && imageUri !== failedUri ? imageUri : null;
   const [isLoading, setIsLoading] = useState(false);
   const imageSize = (() => {
     switch (size) {
@@ -73,27 +84,46 @@ export function TokenImage({
       style={[
         imageStyles,
         styles.fallbackImage,
-        { backgroundColor: fallbackBackgroundColor },
+        { backgroundColor: background },
       ]}
     >
-      <ThemedText fontSize={initialsFontSize} fontWeight="bold">
-        {getInitials(label)}
-      </ThemedText>
+      {type === "icon" ? (
+        <SymbolView
+          name={tokenIcons[icon].symbol}
+          size={Math.round(imageSize.width * 0.55)}
+          tintColor={foreground}
+        />
+      ) : (
+        <ThemedText
+          fontSize={initialsFontSize}
+          fontWeight="bold"
+          style={{ color: foreground }}
+        >
+          {getInitials(label)}
+        </ThemedText>
+      )}
     </View>
   );
 
   return (
     <SquircleView
-      style={[imageSize, styles.imageContainer, style, { borderColor }]}
+      style={[
+        imageSize,
+        styles.imageContainer,
+        style,
+        { borderColor: theme.border },
+      ]}
       cornerSmoothing={0.7}
     >
-      {imageUrl ? (
+      {visibleImageUri ? (
         <Image
-          source={{ uri: imageUrl }}
+          source={{ uri: visibleImageUri }}
+          recyclingKey={visibleImageUri}
           style={imageStyles}
           transition={animated && isLoading ? 300 : 0}
           onLoadStart={() => setIsLoading(true)}
           onLoadEnd={() => setIsLoading(false)}
+          onError={() => setFailedUri(visibleImageUri)}
         />
       ) : (
         placeholder

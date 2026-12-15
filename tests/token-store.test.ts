@@ -73,6 +73,41 @@ test("adds unique tokens, updates only matching token, and removes tokens", () =
     "other",
   ]);
 });
+
+test.each([undefined, null])(
+  "selects and persists a newly supplied logo when the previous URL is %s",
+  async (previousImageUrl) => {
+    const { addToken, updateToken } = useTokenStore.getState();
+    const appearance = { type: "icon", color: "mint", icon: "work" } as const;
+    const imageUrl = "https://example.org/token.png";
+    addToken({ ...token, appearance, imageUrl: previousImageUrl });
+    updateToken(token.id, { imageUrl });
+
+    const stored = await useTokenStore.persist
+      .getOptions()
+      .storage?.getItem("token-storage");
+    expect(stored?.state.tokens[0]).toMatchObject({
+      appearance: { ...appearance, type: "image" },
+      imageUrl,
+    });
+  },
+);
+test("keeps a custom appearance when the logo URL is refreshed", () => {
+  const { addToken, updateToken } = useTokenStore.getState();
+  const appearance = { type: "icon", color: "mint", icon: "work" } as const;
+  const imageUrl = "https://example.org/token.png";
+  addToken({ ...token, imageUrl });
+  updateToken(token.id, { appearance });
+  updateToken(token.id, { imageUrl });
+  expect(useTokenStore.getState().tokens[0].appearance).toEqual(appearance);
+
+  const replacementUrl = "https://example.org/replacement.png";
+  updateToken(token.id, { imageUrl: replacementUrl });
+  expect(useTokenStore.getState().tokens[0]).toMatchObject({
+    appearance,
+    imageUrl: replacementUrl,
+  });
+});
 test("removing a token deletes its stored push requests of every status", async () => {
   jest.spyOn(Date, "now").mockReturnValue(request.sentAt);
   const { addToken, removeToken } = useTokenStore.getState();

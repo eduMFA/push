@@ -8,6 +8,7 @@ import { Spacing } from "@/constants/theme";
 import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmation";
 import { useTheme } from "@/hooks/use-theme";
 import { useToken } from "@/hooks/use-token";
+import { getTokenAppearance } from "@/types/token-appearance";
 import type { EditableTokenFields } from "@/types/token-detail";
 import ArrowBackSymbol from "@expo/material-symbols/arrow_back.xml";
 import CheckSymbol from "@expo/material-symbols/check.xml";
@@ -87,11 +88,15 @@ export default function TokenDetails() {
     onDeleted: router.back,
   });
   const [editableFields, setEditableFields] =
-    useState<EditableTokenFields | null>(null);
+    useState<Partial<EditableTokenFields> | null>(null);
   const shouldOpenEditing = getParamValue(params.edit) === "1";
-  const activeEditableFields =
-    editableFields ??
-    (shouldOpenEditing && token ? getEditableTokenFields(token) : null);
+  const activeEditableFields = useMemo(
+    () =>
+      token && (editableFields || shouldOpenEditing)
+        ? { ...getEditableTokenFields(token), ...editableFields }
+        : null,
+    [editableFields, shouldOpenEditing, token],
+  );
   const isEditing = activeEditableFields !== null;
 
   useEffect(() => {
@@ -105,7 +110,7 @@ export default function TokenDetails() {
       return;
     }
 
-    setEditableFields(getEditableTokenFields(token));
+    setEditableFields({});
   }, [setEditableFields, token]);
 
   const cancelEditing = useCallback(() => {
@@ -124,9 +129,24 @@ export default function TokenDetails() {
       return;
     }
 
-    updateToken(token.id, { label });
+    updateToken(token.id, {
+      label,
+      ...(editableFields?.appearance && {
+        appearance: getTokenAppearance(
+          editableFields.appearance,
+          token.imageUrl,
+        ),
+      }),
+    });
     cancelEditing();
-  }, [activeEditableFields, cancelEditing, t, token, updateToken]);
+  }, [
+    activeEditableFields,
+    cancelEditing,
+    editableFields,
+    t,
+    token,
+    updateToken,
+  ]);
 
   const retryRollout = useCallback(() => {
     if (!token) {
@@ -138,6 +158,7 @@ export default function TokenDetails() {
 
   return (
     <>
+      <Stack.Screen options={{ title: isEditing ? t`Edit token` : "" }} />
       <Stack.Header
         hidden={Platform.OS === "android"}
         blurEffect={
@@ -167,10 +188,12 @@ export default function TokenDetails() {
         <Stack.Toolbar.Button
           accessibilityLabel={t`Save`}
           hidden={!token || !isEditing}
-          icon={process.env.EXPO_OS === "ios" ? "checkmark" : CheckSymbol}
+          icon={process.env.EXPO_OS === "ios" ? undefined : CheckSymbol}
           onPress={saveEditing}
           variant="prominent"
-        />
+        >
+          {process.env.EXPO_OS === "ios" ? t`Save` : undefined}
+        </Stack.Toolbar.Button>
         <Stack.Toolbar.Button
           accessibilityLabel={t`Edit`}
           hidden={!token || isEditing}
@@ -195,14 +218,21 @@ export default function TokenDetails() {
         <TokenScrollView
           animationKey={isEditing ? "edit" : "overview"}
           contentBottomInset={Platform.OS === "android" ? bottom : 0}
-          contentTopInset={Platform.OS === "android" ? top : 0}
+          contentTopInset={
+            Platform.OS === "android" ? (isEditing ? Spacing.lg : top) : 0
+          }
           keyboardShouldPersistTaps={isEditing ? "handled" : undefined}
         >
           {activeEditableFields ? (
             <TokenEditContent
               token={token}
               fields={activeEditableFields}
-              onChange={setEditableFields}
+              onChange={(changes) =>
+                setEditableFields((fields) => ({
+                  ...fields,
+                  ...changes,
+                }))
+              }
             />
           ) : (
             <TokenOverviewContent token={token} onRetryRollout={retryRollout} />

@@ -8,6 +8,7 @@ import { useActivityStore } from "@/stores/activity";
 import { ActivityType } from "@/types/activity";
 import { PushTokenRolloutState } from "@/types/token";
 import type { PushToken } from "@/types/token";
+import { getTokenAppearance } from "@/types/token-appearance";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -51,8 +52,18 @@ export const useTokenStore = create<TokenState>()(
         if (!previous) {
           throw new Error("Token not found");
         }
+        const updatedToken = { ...previous, ...newState };
+        if (!previous.imageUrl && updatedToken.imageUrl) {
+          updatedToken.appearance = {
+            ...getTokenAppearance(
+              updatedToken.appearance,
+              updatedToken.imageUrl,
+            ),
+            type: "image",
+          };
+        }
         const updatedTokens = existingTokens.map((t) =>
-          t.id === id ? { ...t, ...newState } : t,
+          t.id === id ? updatedToken : t,
         );
         set({ tokens: updatedTokens });
         const next = newState.rolloutState;
