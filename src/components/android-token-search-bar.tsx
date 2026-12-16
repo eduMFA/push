@@ -16,6 +16,7 @@ import {
   Text,
   TextField,
   type TextFieldRef,
+  useMaterialColors,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
 import {
@@ -25,7 +26,6 @@ import {
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import {
   forwardRef,
@@ -36,6 +36,7 @@ import {
   useState,
 } from "react";
 import {
+  Image,
   Keyboard,
   Platform,
   StyleSheet,
@@ -49,7 +50,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-const logoSource = require("../../assets/app-icons/edumfa.icon/Assets/logo.svg");
+const logoSource = require("../../assets/app-icons/icon-monochrome-android.png");
 
 const iconEnterTransition = EnterTransition.fadeIn({ initialAlpha: 0.6 }).plus(
   EnterTransition.slideInHorizontally({ initialOffsetX: 0.2 }),
@@ -98,6 +99,7 @@ export const AndroidTokenSearchBar = forwardRef<
   forwardedRef,
 ) {
   const theme = useTheme();
+  const { onSurface: leadingIconColor } = useMaterialColors();
   const nativeQuery = useNativeState(query);
   const inputRef = useRef<TextFieldRef>(null);
   const keyboardDismissTargetRef = useRef<TextInputInstance>(null);
@@ -233,14 +235,12 @@ export const AndroidTokenSearchBar = forwardRef<
                     pointerEvents="none"
                     style={[styles.leadingIcon, logoAnimatedStyle]}
                   >
-                    <View style={styles.logoContainer}>
-                      <Image
-                        accessibilityLabel="eduMFA Push"
-                        contentFit="contain"
-                        source={logoSource}
-                        style={[styles.logo, { tintColor: theme.text }]}
-                      />
-                    </View>
+                    <Image
+                      accessibilityLabel="eduMFA Push"
+                      resizeMode="contain"
+                      source={logoSource}
+                      style={[styles.logo, { tintColor: leadingIconColor }]}
+                    />
                   </Animated.View>
                   <Animated.View
                     pointerEvents="none"
@@ -249,7 +249,7 @@ export const AndroidTokenSearchBar = forwardRef<
                     <SymbolView
                       name={{ ios: "magnifyingglass", android: "search" }}
                       size={24}
-                      tintColor={theme.text}
+                      tintColor={leadingIconColor}
                     />
                   </Animated.View>
                 </View>
@@ -330,13 +330,8 @@ const styles = StyleSheet.create({
     width: 32,
   },
   logo: {
-    height: 28,
-    width: 28,
-  },
-  logoContainer: {
-    alignItems: "center",
-    height: 32,
-    justifyContent: "center",
-    width: 32,
+    // The adaptive icon asset has transparent padding around the mark.
+    height: 50,
+    width: 50,
   },
 });
