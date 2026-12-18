@@ -78,6 +78,7 @@ type AndroidTokenSearchBarProps = {
   onFocusChange?: (focused: boolean) => void;
   onQueryChange: (query: string) => void;
   onSettingsPress: () => void;
+  settingsAccessibilityLabel?: string;
   placeholder: string;
   query: string;
   searchEnabled: boolean;
@@ -92,6 +93,7 @@ export const AndroidTokenSearchBar = forwardRef<
     onFocusChange,
     onQueryChange,
     onSettingsPress,
+    settingsAccessibilityLabel = "Settings",
     placeholder,
     query,
     searchEnabled,
@@ -296,7 +298,7 @@ export const AndroidTokenSearchBar = forwardRef<
         ) : null}
         <IconButton onClick={onSettingsPress} modifiers={[size(48, 48)]}>
           <Icon
-            contentDescription="Settings"
+            contentDescription={settingsAccessibilityLabel}
             source={SettingsSymbol}
             tint={theme.textSecondary}
             size={24}

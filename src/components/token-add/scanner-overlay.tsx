@@ -2,18 +2,35 @@ import { ThemedText } from "@/components/themed-text";
 import { Radii, Spacing, StaticColors, Typography } from "@/constants/theme";
 import { Trans } from "@lingui/react/macro";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import { StyleSheet, View } from "react-native";
+import {
+  Image,
+  type ImageSourcePropType,
+  StyleSheet,
+  View,
+} from "react-native";
 
 const scanHintBackgroundColor = "rgba(0, 0, 0, 0.62)";
 const scanOverlayBackgroundColor = "rgba(0, 0, 0, 0.34)";
 const scanWindowBorderColor = "rgba(255, 255, 255, 0.38)";
 const scanWindowBackgroundColor = "rgba(0, 0, 0, 0.08)";
 
-export function ScannerOverlay() {
+export function ScannerOverlay({
+  exampleImage,
+}: {
+  exampleImage?: ImageSourcePropType;
+}) {
   return (
     <View pointerEvents="none" style={styles.scanOverlay}>
       <View style={styles.scanDim} />
       <View style={styles.scanWindow}>
+        {exampleImage && (
+          <Image
+            accessible={false}
+            resizeMode="contain"
+            source={exampleImage}
+            style={styles.exampleImage}
+          />
+        )}
         <View style={[styles.scanCorner, styles.scanCornerTopLeft]} />
         <View style={[styles.scanCorner, styles.scanCornerTopRight]} />
         <View style={[styles.scanCorner, styles.scanCornerBottomLeft]} />
@@ -50,6 +67,13 @@ function ScanHintText() {
 }
 
 const styles = StyleSheet.create({
+  exampleImage: {
+    alignSelf: "center",
+    borderRadius: Radii.lg,
+    height: "72%",
+    margin: "auto",
+    width: "72%",
+  },
   scanCorner: {
     borderColor: StaticColors.white,
     height: 42,

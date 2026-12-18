@@ -17,6 +17,7 @@ const ANDROID_COMPACT_TEXT_STYLE = Platform.select({
 
 export type UploadQRCodeButtonProps = {
   onQRCodeScanned: (result: Camera.BarcodeScanningResult | null) => void;
+  previewOnly?: boolean;
   size?: "compact" | "expanded";
 };
 
@@ -41,6 +42,7 @@ export async function pickAndScanQRCode(
 
 export function UploadQRCodeButton({
   onQRCodeScanned,
+  previewOnly = false,
   size = "expanded",
 }: UploadQRCodeButtonProps) {
   const { t } = useLingui();
@@ -50,7 +52,7 @@ export function UploadQRCodeButton({
     <Host matchContents={{ vertical: true }}>
       <Button
         onPress={() => {
-          void pickAndScanQRCode(onQRCodeScanned);
+          if (!previewOnly) void pickAndScanQRCode(onQRCodeScanned);
         }}
         modifiers={[
           controlSize("large"),

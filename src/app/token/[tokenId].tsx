@@ -8,6 +8,7 @@ import { Spacing } from "@/constants/theme";
 import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmation";
 import { useTheme } from "@/hooks/use-theme";
 import { useToken } from "@/hooks/use-token";
+import { useScreenshotMode } from "@/stores/screenshot-mode";
 import { getTokenAppearance } from "@/types/token-appearance";
 import type { EditableTokenFields } from "@/types/token-detail";
 import ArrowBackSymbol from "@expo/material-symbols/arrow_back.xml";
@@ -68,8 +69,12 @@ export default function TokenDetails() {
     tokenId?: string | string[];
   }>();
   const { tokens, rolloutToken, updateToken } = useToken();
+  const demoTokens = useScreenshotMode((state) => state.tokens);
+  const screenshotMode = __DEV__ && demoTokens !== null;
   const tokenId = getParamValue(params.tokenId);
-  const token = tokens.find((item) => item.id === tokenId);
+  const token = (screenshotMode ? demoTokens : tokens).find(
+    (item) => item.id === tokenId,
+  );
   const router = useRouter();
   const colorScheme = useColorScheme() || "light";
   const { bottom, top } = useSafeAreaInsets();
@@ -92,10 +97,10 @@ export default function TokenDetails() {
   const shouldOpenEditing = getParamValue(params.edit) === "1";
   const activeEditableFields = useMemo(
     () =>
-      token && (editableFields || shouldOpenEditing)
+      token && !screenshotMode && (editableFields || shouldOpenEditing)
         ? { ...getEditableTokenFields(token), ...editableFields }
         : null,
-    [editableFields, shouldOpenEditing, token],
+    [editableFields, screenshotMode, shouldOpenEditing, token],
   );
   const isEditing = activeEditableFields !== null;
 
@@ -196,7 +201,7 @@ export default function TokenDetails() {
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Button
           accessibilityLabel={t`Edit`}
-          hidden={!token || isEditing}
+          hidden={!token || isEditing || screenshotMode}
           icon={
             process.env.EXPO_OS === "ios" ? "square.and.pencil" : EditSymbol
           }
@@ -204,7 +209,7 @@ export default function TokenDetails() {
         />
         <Stack.Toolbar.Button
           accessibilityLabel={t`Delete`}
-          hidden={!token || isEditing}
+          hidden={!token || isEditing || screenshotMode}
           icon={process.env.EXPO_OS === "ios" ? "trash" : DeleteSymbol}
           onPress={() => {
             if (token) {

@@ -2,15 +2,18 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { CameraPermissionSplash } from "@/components/token-add/camera-permission-splash";
 import QRCodeScanner from "@/components/token-add/qr-code-scanner";
+import { ScannerOverlay } from "@/components/token-add/scanner-overlay";
 import { UploadQRCodeButton } from "@/components/token-add/upload-qr-code-button";
 import {
   getResponsiveScale,
   Radii,
   Spacing,
+  StaticColors,
   Typography,
 } from "@/constants/theme";
 import { useHandleTokenUri } from "@/hooks/use-handle-token-uri";
 import { useTheme } from "@/hooks/use-theme";
+import { useScreenshotMode } from "@/stores/screenshot-mode";
 import ArrowBackSymbol from "@expo/material-symbols/arrow_back.xml";
 import { Trans } from "@lingui/react/macro";
 import * as Camera from "expo-camera";
@@ -33,8 +36,11 @@ import {
 export default function AddToken() {
   const router = useRouter();
   const handleTokenUri = useHandleTokenUri();
+  const screenshotMode = useScreenshotMode(
+    (state) => __DEV__ && state.tokens !== null,
+  );
   const [permission, requestPermission, getPermission] =
-    Camera.useCameraPermissions({});
+    Camera.useCameraPermissions({ get: !screenshotMode });
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
   const theme = useTheme();
   const { height, width } = useWindowDimensions();
@@ -77,6 +83,7 @@ export default function AddToken() {
   };
 
   useEffect(() => {
+    if (screenshotMode) return;
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
         void getPermission();
@@ -86,7 +93,7 @@ export default function AddToken() {
     return () => {
       subscription.remove();
     };
-  }, [getPermission]);
+  }, [getPermission, screenshotMode]);
 
   const shouldShowPermissionSplash =
     !permission?.granted && (permission?.canAskAgain ?? true);
@@ -129,7 +136,13 @@ export default function AddToken() {
           </ThemedText>
         </View>
         <View style={styles.scanner}>
-          {shouldShowPermissionSplash ? (
+          {__DEV__ && screenshotMode ? (
+            <View style={styles.exampleViewfinder}>
+              <ScannerOverlay
+                exampleImage={require("../../../assets/dev/screenshot-qr.png")}
+              />
+            </View>
+          ) : shouldShowPermissionSplash ? (
             <CameraPermissionSplash
               disabled={isRequestingPermission}
               onContinue={() => {
@@ -161,6 +174,7 @@ export default function AddToken() {
         </View>
         <UploadQRCodeButton
           onQRCodeScanned={handleQRCodeScanned}
+          previewOnly={screenshotMode}
           size={uploadButtonSize}
         />
       </View>
@@ -192,6 +206,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingBottom: Spacing.lg,
     paddingHorizontal: Spacing.xl,
+  },
+  exampleViewfinder: {
+    backgroundColor: StaticColors.grey,
+    flex: 1,
   },
   safeArea: {
     flex: 1,

@@ -4,6 +4,7 @@ import { getParamValue } from "@/components/token-detail/token-detail-utils";
 import { Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useActivityStore } from "@/stores/activity";
+import { useScreenshotMode } from "@/stores/screenshot-mode";
 import { useTokenStore } from "@/stores/token";
 import type { Activity } from "@/types/activity";
 import DeleteSymbol from "@expo/material-symbols/delete.xml";
@@ -16,10 +17,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function TokenActivity() {
   const params = useLocalSearchParams<{ tokenId?: string | string[] }>();
   const tokenId = getParamValue(params.tokenId);
-  const token = useTokenStore((state) =>
+  const savedToken = useTokenStore((state) =>
     state.tokens.find((item) => item.id === tokenId),
   );
-  const activities = useActivityStore((state) => state.activities);
+  const savedActivities = useActivityStore((state) => state.activities);
+  const demoTokens = useScreenshotMode((state) => state.tokens);
+  const demoActivities = useScreenshotMode((state) => state.activities);
+  const screenshotMode = __DEV__ && demoTokens !== null;
+  const token = screenshotMode
+    ? demoTokens.find((item) => item.id === tokenId)
+    : savedToken;
+  const activities = screenshotMode ? demoActivities : savedActivities;
   const clearTokenActivities = useActivityStore(
     (state) => state.clearTokenActivities,
   );
@@ -50,7 +58,7 @@ export default function TokenActivity() {
     return [...days.values()];
   }, [activities, tokenId, i18n.locale]);
   const confirmClear = useCallback(() => {
-    if (!tokenId) return;
+    if (!tokenId || screenshotMode) return;
     Alert.alert(
       t`Clear activity log?`,
       t`This permanently removes all activity for this token.`,
@@ -63,7 +71,7 @@ export default function TokenActivity() {
         },
       ],
     );
-  }, [clearTokenActivities, t, tokenId]);
+  }, [clearTokenActivities, screenshotMode, t, tokenId]);
 
   if (!token) return <Redirect href="/" />;
 
@@ -75,7 +83,7 @@ export default function TokenActivity() {
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           accessibilityLabel={t`Clear activity log`}
-          hidden={sections.length === 0}
+          hidden={screenshotMode || sections.length === 0}
           icon={process.env.EXPO_OS === "ios" ? "trash" : DeleteSymbol}
           tintColor={theme.error}
           onPress={confirmClear}

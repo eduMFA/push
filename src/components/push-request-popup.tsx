@@ -1,9 +1,9 @@
 import { Radii, Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { usePushRequestStore } from "@/stores/push-request";
 import { useTokenStore } from "@/stores/token";
 import type { PushRequest } from "@/types/push-request";
 import { PushRequestStatus } from "@/types/push-request";
+import type { PushToken } from "@/types/token";
 import { playImpactLightHaptic, playImpactMediumHaptic } from "@/utils/haptics";
 import {
   getPushRequestDeadline,
@@ -43,17 +43,20 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 type PushRequestPopupProps = {
   requests: PushRequest[];
   onAction: (request: PushRequest) => Promise<void>;
+  onDismiss: (request: PushRequest) => void;
+  previewToken?: PushToken;
 };
 
 export function PushRequestPopup({
   requests,
   onAction,
+  onDismiss,
+  previewToken,
 }: PushRequestPopupProps) {
   const [submittingRequestId, setSubmittingRequestId] = useState<string | null>(
     null,
   );
   const colorScheme = useColorScheme();
-  const { updatePushRequestStatus } = usePushRequestStore();
   const pendingRequests = requests.filter(
     (request) => request.status === PushRequestStatus.Pending,
   );
@@ -62,8 +65,8 @@ export function PushRequestPopup({
 
   const handleDismiss = useCallback(() => {
     if (!currentRequest) return;
-    updatePushRequestStatus(currentRequest.id, PushRequestStatus.Dismissed);
-  }, [currentRequest, updatePushRequestStatus]);
+    onDismiss(currentRequest);
+  }, [currentRequest, onDismiss]);
 
   const handleAction = useCallback(
     async (action: "accept" | "decline") => {
@@ -113,6 +116,7 @@ export function PushRequestPopup({
           totalPending={pendingRequests.length}
           onAction={handleAction}
           isSubmitting={isSubmitting}
+          previewToken={previewToken}
         />
       </View>
     </Modal>
@@ -124,6 +128,7 @@ type PopupCardProps = {
   totalPending: number;
   onAction: (action: "accept" | "decline") => void;
   isSubmitting: boolean;
+  previewToken?: PushToken;
 };
 
 function PopupCard({
@@ -131,13 +136,15 @@ function PopupCard({
   totalPending,
   onAction,
   isSubmitting,
+  previewToken,
 }: PopupCardProps) {
   const { t } = useLingui();
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
-  const token = useTokenStore((state) =>
+  const savedToken = useTokenStore((state) =>
     state.tokens.find((candidate) => candidate.id === request.serial),
   );
+  const token = previewToken ?? savedToken;
   const scale = useSharedValue(0.96);
 
   useEffect(() => {
@@ -281,9 +288,13 @@ function PopupCard({
           </ThemedText>
         ) : null}
 
-        <RequestExpiryProgress
-          deadline={getPushRequestDeadline(request.sentAt)}
-        />
+        {previewToken ? (
+          <RequestProgressBar progress={0.75} />
+        ) : (
+          <RequestExpiryProgress
+            deadline={getPushRequestDeadline(request.sentAt)}
+          />
+        )}
 
         <View style={styles.buttonContainer}>
           <ActionButton

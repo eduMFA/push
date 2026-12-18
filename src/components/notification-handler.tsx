@@ -5,6 +5,7 @@ import {
   handlePushAuthRequest,
 } from "@/services/push-auth";
 import { usePushRequestStore } from "@/stores/push-request";
+import { useScreenshotMode } from "@/stores/screenshot-mode";
 import type { PushRequest } from "@/types/push-request";
 import { PushRequestStatus } from "@/types/push-request";
 import { isPushRequestExpired } from "@/utils/push-request";
@@ -21,6 +22,10 @@ export function NotificationHandler() {
   const { t } = useLingui();
   const { tokens } = useToken();
   const { pushRequests, updatePushRequestStatus } = usePushRequestStore();
+  const screenshotMode = useScreenshotMode((state) => state.tokens !== null);
+  const demoToken = useScreenshotMode((state) => state.tokens?.[0]);
+  const demoRequest = useScreenshotMode((state) => state.request);
+  const dismissDemoRequest = useScreenshotMode((state) => state.dismissRequest);
   const responding = useRef(new Set<string>());
 
   useEffect(() => {
@@ -101,5 +106,24 @@ export function NotificationHandler() {
     await handleRequest({ ...pushRequest, status });
   });
 
-  return <PushRequestPopup requests={pushRequests} onAction={handleRequest} />;
+  if (__DEV__ && screenshotMode) {
+    return demoRequest && demoToken ? (
+      <PushRequestPopup
+        requests={[demoRequest]}
+        onAction={async () => dismissDemoRequest()}
+        onDismiss={dismissDemoRequest}
+        previewToken={demoToken}
+      />
+    ) : null;
+  }
+
+  return (
+    <PushRequestPopup
+      requests={pushRequests}
+      onAction={handleRequest}
+      onDismiss={(request) =>
+        updatePushRequestStatus(request.id, PushRequestStatus.Dismissed)
+      }
+    />
+  );
 }

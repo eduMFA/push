@@ -9,6 +9,7 @@ import {
   useNotificationStore,
 } from "@/stores/notification";
 import { usePushRequestStore } from "@/stores/push-request";
+import { useScreenshotMode } from "@/stores/screenshot-mode";
 import { useTokenStore } from "@/stores/token";
 import {
   PushTokenRefreshErrorType,
@@ -40,6 +41,8 @@ export function useChallengePolling() {
   const addPushRequest = usePushRequestStore((state) => state.addPushRequest);
 
   const pollChallenges = useCallback(async () => {
+    if (__DEV__ && useScreenshotMode.getState().tokens) return;
+
     if (getFcmRegistrationTarget() === null) {
       void useNotificationStore.getState().checkPermissions();
     }

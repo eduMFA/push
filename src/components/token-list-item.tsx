@@ -120,13 +120,17 @@ export const TokenListItem = memo(function TokenListItem({
             }
             disabled={!isRolloutFinished}
             onLayout={updateActionsMenuAnchor}
-            onLongPress={Platform.OS === "android" ? openActionsMenu : () => {}}
+            onLongPress={
+              Platform.OS === "android" && actions.length
+                ? openActionsMenu
+                : undefined
+            }
             style={styles.tokenCard}
           >
             <TokenListItemContent token={token} pollOnly={pollOnly} />
           </Pressable>
         </Link.Trigger>
-        {Platform.OS === "ios" ? (
+        {Platform.OS === "ios" && actions.length > 0 ? (
           <Link.Menu>
             {actions.map((action) => (
               <Link.MenuAction
@@ -142,7 +146,7 @@ export const TokenListItem = memo(function TokenListItem({
           </Link.Menu>
         ) : null}
       </Link>
-      {Platform.OS === "android" && actionsMenuAnchor ? (
+      {Platform.OS === "android" && actions.length > 0 && actionsMenuAnchor ? (
         <TokenActionsMenu
           actions={actions}
           anchor={actionsMenuAnchor}

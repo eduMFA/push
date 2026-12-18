@@ -8,6 +8,7 @@ import { Radii, Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useTokenPollOnly } from "@/hooks/use-token-poll-only";
 import { useActivityStore } from "@/stores/activity";
+import { useScreenshotMode } from "@/stores/screenshot-mode";
 import { ActivityRow } from "@/components/activity-row";
 import { Link } from "expo-router";
 import {
@@ -58,7 +59,11 @@ export function TokenOverviewContent({
   const { i18n, t } = useLingui();
   const theme = useTheme();
   const pollOnly = useTokenPollOnly(token);
-  const allActivities = useActivityStore((state) => state.activities);
+  const savedActivities = useActivityStore((state) => state.activities);
+  const demoActivities = useScreenshotMode((state) =>
+    __DEV__ && state.tokens ? state.activities : null,
+  );
+  const allActivities = demoActivities ?? savedActivities;
   const activities = useMemo(
     () =>
       allActivities

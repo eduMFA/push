@@ -1,10 +1,13 @@
+import {
+  createSampleActivities,
+  createSamplePushRequest,
+} from "@/dev/sample-data";
 import { useToken } from "@/hooks/use-token";
 import { useActivityStore } from "@/stores/activity";
 import { usePushRequestStore } from "@/stores/push-request";
+import { useScreenshotMode } from "@/stores/screenshot-mode";
 import { useSettingsStore } from "@/stores/settings";
-import { ActivityType } from "@/types/activity";
 import type { DevMenuSection } from "@/types/dev-menu";
-import { PushRequestStatus, type PushRequest } from "@/types/push-request";
 import { PushTokenRolloutState, type PushToken } from "@/types/token";
 import AddCircleSymbol from "@expo/material-symbols/add_circle.xml";
 import CancelSymbol from "@expo/material-symbols/cancel.xml";
@@ -19,6 +22,7 @@ import NotificationsSymbol from "@expo/material-symbols/notifications.xml";
 import PlayArrowSymbol from "@expo/material-symbols/play_arrow.xml";
 import RestartAltSymbol from "@expo/material-symbols/restart_alt.xml";
 import SyncSymbol from "@expo/material-symbols/sync.xml";
+import { useRouter } from "expo-router";
 import { Alert, Image, type ImageSourcePropType } from "react-native";
 
 const sampleArtwork: ImageSourcePropType = require("../../assets/app-icons/icon-default.png");
@@ -45,6 +49,7 @@ function createSampleTokens(amount: number): PushToken[] {
 }
 
 export function useDevMenu(): DevMenuSection[] {
+  const router = useRouter();
   const { tokens, addToken, deleteToken, updateToken, rolloutToken } =
     useToken();
   const addPushRequest = usePushRequestStore((state) => state.addPushRequest);
@@ -55,6 +60,25 @@ export function useDevMenu(): DevMenuSection[] {
   const token = tokens[0];
   const tokenActionDisabled = !token;
   const resetOnboarding = useSettingsStore((state) => state.resetOnboarding);
+  const startScreenshotMode = useScreenshotMode((state) => state.start);
+  const openScreenshotMode = async (
+    screen: "tokens" | "sign-in" | "activity",
+  ) => {
+    try {
+      await startScreenshotMode(screen === "activity" ? "tokens" : screen);
+      if (screen === "activity") {
+        const token = useScreenshotMode.getState().tokens?.[0];
+        if (token) {
+          router.push({
+            pathname: "/token/activity",
+            params: { tokenId: token.id },
+          });
+        }
+      }
+    } catch {
+      Alert.alert("Could not start Screenshot Mode");
+    }
+  };
 
   const demoRollout = (succeeds: boolean) => {
     if (!token) {
@@ -133,21 +157,7 @@ export function useDevMenu(): DevMenuSection[] {
       return;
     }
 
-    const id = `sample-push-request-${Date.now()}`;
-    const request: PushRequest = {
-      id,
-      status: PushRequestStatus.Pending,
-      sentAt: Date.now(),
-      nonce: `${id}-nonce`,
-      question: "Do you want to approve this sample sign-in?",
-      serial: token.id,
-      signature: "sample-signature",
-      sslverify: token.sslVerify.toString(),
-      title: "Sample sign-in request",
-      url: token.callbackUrl,
-    };
-
-    addPushRequest(request);
+    addPushRequest(createSamplePushRequest(token));
   };
 
   const spawnAllActivityTypes = () => {
@@ -155,33 +165,7 @@ export function useDevMenu(): DevMenuSection[] {
       return;
     }
 
-    const batchId = Date.now();
-    const activities = [
-      { type: ActivityType.EnrollmentStarted, daysAgo: 14, minutesAgo: 30 },
-      { type: ActivityType.EnrollmentFailed, daysAgo: 14, minutesAgo: 28 },
-      { type: ActivityType.EnrollmentStarted, daysAgo: 7, minutesAgo: 60 },
-      { type: ActivityType.EnrollmentCompleted, daysAgo: 7, minutesAgo: 58 },
-      { type: ActivityType.PushReceived, daysAgo: 1, minutesAgo: 15 },
-      { type: ActivityType.PushDenied, daysAgo: 1, minutesAgo: 14 },
-      { type: ActivityType.PushReceived, daysAgo: 0, minutesAgo: 10 },
-      { type: ActivityType.PushExpired, daysAgo: 0, minutesAgo: 8 },
-      { type: ActivityType.PushReceived, daysAgo: 0, minutesAgo: 2 },
-      { type: ActivityType.PushApproved, daysAgo: 0, minutesAgo: 1 },
-    ] as const;
-
-    activities.forEach(({ type, daysAgo, minutesAgo }, index) => {
-      const timestamp = new Date(batchId);
-      timestamp.setDate(timestamp.getDate() - daysAgo);
-      timestamp.setMinutes(timestamp.getMinutes() - minutesAgo);
-
-      addActivity({
-        id: `sample-activity-${batchId}-${index}`,
-        tokenId: token.id,
-        type,
-        timestamp: timestamp.getTime(),
-        title: type.startsWith("push_") ? "Sample sign-in request" : undefined,
-      });
-    });
+    createSampleActivities(token.id).forEach(addActivity);
   };
 
   return [
@@ -289,6 +273,27 @@ export function useDevMenu(): DevMenuSection[] {
     },
     {
       actions: [
+        {
+          androidIcon: ImageSymbol,
+          iosIcon: "camera",
+          key: "screenshot-mode",
+          label: "Screenshot Mode",
+          onPress: () => openScreenshotMode("tokens"),
+        },
+        {
+          androidIcon: NotificationsSymbol,
+          iosIcon: "bell",
+          key: "screenshot-mode-sign-in",
+          label: "Screenshot Mode: Sign-in",
+          onPress: () => openScreenshotMode("sign-in"),
+        },
+        {
+          androidIcon: CodeSymbol,
+          iosIcon: "list.bullet.rectangle",
+          key: "screenshot-mode-activity",
+          label: "Screenshot Mode: Activity Log",
+          onPress: () => openScreenshotMode("activity"),
+        },
         {
           androidIcon: RestartAltSymbol,
           iosIcon: "arrow.counterclockwise",

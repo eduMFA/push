@@ -13,6 +13,7 @@ import { useDevMenu } from "@/hooks/use-dev-menu";
 import { useTheme } from "@/hooks/use-theme";
 import { useTokenRefresh } from "@/hooks/use-token-refresh";
 import { useToken } from "@/hooks/use-token";
+import { useScreenshotMode } from "@/stores/screenshot-mode";
 import type { PushToken } from "@/types/token";
 import { PushTokenRolloutState } from "@/types/token";
 import type { TokenAction } from "@/types/token-actions";
@@ -39,6 +40,7 @@ import {
 } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -55,7 +57,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function Tokens() {
   const router = useRouter();
-  const { tokens, rolloutToken } = useToken();
+  const { tokens: savedTokens, rolloutToken } = useToken();
+  const demoTokens = useScreenshotMode((state) => state.tokens);
+  const stopScreenshotMode = useScreenshotMode((state) => state.stop);
+  const screenshotMode = __DEV__ && demoTokens !== null;
+  const tokens = screenshotMode ? demoTokens : savedTokens;
   const isScreenFocused = useIsFocused();
   const devMenuSections = useDevMenu();
   const confirmDeleteToken = useDeleteTokenConfirmation();
@@ -98,7 +104,9 @@ export default function Tokens() {
   const searchText = params?.q?.trim() || "";
   const searchQuery = searchText.toLowerCase();
   const hasTokens = tokens.length > 0;
-  const { isRefreshing, onRefresh, onScroll } = useTokenRefresh(hasTokens);
+  const { isRefreshing, onRefresh, onScroll } = useTokenRefresh(
+    hasTokens && !screenshotMode,
+  );
   const stackHeaderStyle = useMemo(
     () => ({
       backgroundColor: isLiquidGlassAvailable()
@@ -123,6 +131,23 @@ export default function Tokens() {
   const dismissKeyboard = () => {
     androidSearchBarRef.current?.blur();
     Keyboard.dismiss();
+  };
+
+  useEffect(() => {
+    if (screenshotMode) {
+      router.setParams({ q: undefined });
+    }
+  }, [router, screenshotMode]);
+
+  const handleSettingsPress = () => {
+    dismissKeyboard();
+    if (screenshotMode) {
+      void stopScreenshotMode().catch(() => {
+        Alert.alert("Could not exit Screenshot Mode");
+      });
+      return;
+    }
+    router.navigate("/settings");
   };
 
   const handleOpenAddToken = useCallback(() => {
@@ -174,14 +199,14 @@ export default function Tokens() {
           style={styles.tokenWrapper}
         >
           <TokenListItem
-            actions={tokenActions}
+            actions={screenshotMode ? [] : tokenActions}
             isRolloutFinished={isRolloutFinished}
             token={item}
           />
         </Animated.View>
       );
     },
-    [confirmDeleteToken, rolloutToken, router, t],
+    [confirmDeleteToken, rolloutToken, router, screenshotMode, t],
   );
 
   const toolbarAddButton = (
@@ -221,15 +246,16 @@ export default function Tokens() {
       <Stack.Header style={stackHeaderStyle} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
+          accessibilityLabel={
+            screenshotMode ? "Exit Screenshot Mode" : undefined
+          }
           icon={Icon.select({
             ios: "gearshape",
             android: SettingsSymbol,
           })}
-          onPress={() => {
-            router.navigate("/settings");
-          }}
+          onPress={handleSettingsPress}
         />
-        {__DEV__ && (
+        {__DEV__ && !screenshotMode && (
           <Stack.Toolbar.Menu
             icon={Icon.select({
               ios: "hammer.fill",
@@ -278,17 +304,17 @@ export default function Tokens() {
           searchEnabled={hasTokens}
           onFocusChange={setIsSearchFocused}
           onDevMenuPress={
-            __DEV__
+            __DEV__ && !screenshotMode
               ? () => {
                   dismissKeyboard();
                   setIsAndroidDevMenuVisible(true);
                 }
               : undefined
           }
-          onSettingsPress={() => {
-            dismissKeyboard();
-            router.navigate("/settings");
-          }}
+          onSettingsPress={handleSettingsPress}
+          settingsAccessibilityLabel={
+            screenshotMode ? "Exit Screenshot Mode" : undefined
+          }
           onQueryChange={(query) => {
             router.setParams({ q: query });
           }}
@@ -306,7 +332,7 @@ export default function Tokens() {
   ) : null;
 
   const androidDevMenuSheet =
-    Platform.OS === "android" && __DEV__ ? (
+    Platform.OS === "android" && __DEV__ && !screenshotMode ? (
       <AndroidDevMenuSheet
         sections={devMenuSections}
         visible={isAndroidDevMenuVisible}
@@ -378,7 +404,9 @@ export default function Tokens() {
             itemLayoutAnimation={LinearTransition}
             ListEmptyComponent={<EmptyTokenSearch query={searchText} />}
             ListHeaderComponent={
-              !searchQuery && !isSearchFocused ? NotificationNotice : undefined
+              !screenshotMode && !searchQuery && !isSearchFocused
+                ? NotificationNotice
+                : undefined
             }
             refreshControl={
               <RefreshControl
