@@ -1,3 +1,4 @@
+import { useContentLayout } from "@/hooks/use-content-layout";
 import { SettingsRow } from "@/components/settings-row";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -32,6 +33,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { t } = useLingui();
   const { bottom } = useSafeAreaInsets();
+  const { paddingLeft, paddingRight } = useContentLayout(680);
   const theme = useTheme();
   const {
     hasPermission,
@@ -94,7 +96,7 @@ export default function SettingsScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Spacing.md * 2 + bottom },
+          { paddingLeft, paddingRight, paddingBottom: Spacing.md * 2 + bottom },
         ]}
       >
         <Section title={t`Appearance`}>

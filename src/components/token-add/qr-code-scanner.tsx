@@ -10,9 +10,14 @@ import { ScannerOverlay } from "./scanner-overlay";
 export type Props = {
   onQRCodeScanned: (result: Camera.BarcodeScanningResult) => void;
   permission: Camera.PermissionResponse | null;
+  showHint?: boolean;
 };
 
-export default function QRCodeScanner({ onQRCodeScanned, permission }: Props) {
+export default function QRCodeScanner({
+  onQRCodeScanned,
+  permission,
+  showHint = true,
+}: Props) {
   const scannedRef = useRef(false);
   const lastScannedTimestampRef = useRef(0);
   const handleQRCodeScanned = async (result: Camera.BarcodeScanningResult) => {
@@ -38,7 +43,7 @@ export default function QRCodeScanner({ onQRCodeScanned, permission }: Props) {
         }}
         onBarcodeScanned={handleQRCodeScanned}
       />
-      <ScannerOverlay />
+      <ScannerOverlay showHint={showHint} />
     </View>
   );
 }

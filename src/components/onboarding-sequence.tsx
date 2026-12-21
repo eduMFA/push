@@ -30,6 +30,7 @@ import {
   BackHandler,
   PanResponder,
   StyleSheet,
+  ScrollView,
   Text,
   useColorScheme,
   useWindowDimensions,
@@ -94,13 +95,19 @@ export function OnboardingSequence() {
   const cardColor = theme.backgroundSecondary;
   const textColor = theme.text;
   const borderColor = theme.border;
-  const { bottom, top } = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
+  const { bottom, top, left, right } = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const [{ width, height }, setSize] = useState({
+    width: window.width,
+    height: window.height,
+  });
   const usableHeight = height - top - bottom;
+  const isWide = width > height && usableHeight < 540;
+  const visualHeight = Math.min(180, usableHeight * 0.24);
   const layoutScale = getResponsiveScale(width, usableHeight);
   const visualScale = Math.min(
     layoutScale,
-    (width - Spacing.xl * 4) / VISUAL_CONTENT_WIDTH,
+    (width - left - right - Spacing.xl * 4) / VISUAL_CONTENT_WIDTH,
   );
   const colorScheme = (useColorScheme() ?? "light") as "light" | "dark";
   const steps = useMemo<OnboardingStep[]>(
@@ -395,17 +402,24 @@ export function OnboardingSequence() {
 
   return (
     <View
+      onLayout={({ nativeEvent: { layout } }) => {
+        setSize({ width: layout.width, height: layout.height });
+      }}
       style={[
         styles.container,
         {
           backgroundColor,
-          height,
           paddingBottom: bottom,
           paddingTop: top + Spacing.lg,
         },
       ]}
     >
-      <View style={styles.progressWrap}>
+      <View
+        style={[
+          styles.progressWrap,
+          { paddingLeft: Spacing.xl + left, paddingRight: Spacing.xl + right },
+        ]}
+      >
         {steps.map((contentStep, contentStepIndex) => (
           <View
             key={contentStep.id}
@@ -439,43 +453,59 @@ export function OnboardingSequence() {
 
             return (
               <View key={contentStep.id} style={[styles.panel, { width }]}>
-                <View style={styles.panelContent}>
-                  <View style={styles.panelBody}>
-                    <View style={styles.heroWrap}>
+                <ScrollView
+                  style={[styles.panelScroll, isWide && styles.widePanelScroll]}
+                  contentContainerStyle={[
+                    styles.panelContent,
+                    {
+                      paddingLeft: Spacing.xl + left,
+                      paddingRight: Spacing.xl + right,
+                    },
+                    isWide && styles.widePanelContent,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.heroWrap,
+                      { height: visualHeight },
+                      isWide && styles.wideHero,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.visualCard,
+                        {
+                          backgroundColor: cardColor,
+                          padding: Spacing.xl,
+                        },
+                      ]}
+                    >
                       <View
                         style={[
-                          styles.visualCard,
+                          styles.visualContentFrame,
                           {
-                            backgroundColor: cardColor,
-                            padding: Spacing.xl,
+                            transform: [
+                              {
+                                scale: visualScale,
+                              },
+                            ],
                           },
                         ]}
                       >
-                        <View
-                          style={[
-                            styles.visualContentFrame,
-                            {
-                              transform: [
-                                {
-                                  scale: visualScale,
-                                },
-                              ],
-                            },
-                          ]}
-                        >
-                          {contentStepIndex === 0 ? (
-                            <WelcomeVisualContent logoColor={logoColor} />
-                          ) : (
-                            <VisualCardContent
-                              accentColor={contentAccentColor}
-                              index={contentStepIndex}
-                              pushUnavailable={isPushUnavailable}
-                            />
-                          )}
-                        </View>
+                        {contentStepIndex === 0 ? (
+                          <WelcomeVisualContent logoColor={logoColor} />
+                        ) : (
+                          <VisualCardContent
+                            accentColor={contentAccentColor}
+                            index={contentStepIndex}
+                            pushUnavailable={isPushUnavailable}
+                          />
+                        )}
                       </View>
                     </View>
+                  </View>
 
+                  <View style={styles.stepContent}>
                     <View style={styles.copy}>
                       <ThemedText
                         fontSize={Typography.fontSize14 * layoutScale}
@@ -498,7 +528,7 @@ export function OnboardingSequence() {
                           Typography.fontSize28 /
                           (Typography.fontSize34 * layoutScale)
                         }
-                        numberOfLines={2}
+                        numberOfLines={3}
                         style={[
                           styles.title,
                           {
@@ -526,10 +556,12 @@ export function OnboardingSequence() {
                         {contentStep.body}
                       </ThemedText>
                     </View>
-                  </View>
 
-                  {renderStepActions(contentStepIndex)}
-                </View>
+                    <View style={styles.actions}>
+                      {renderStepActions(contentStepIndex)}
+                    </View>
+                  </View>
+                </ScrollView>
               </View>
             );
           })}
@@ -540,13 +572,18 @@ export function OnboardingSequence() {
 }
 
 const styles = StyleSheet.create({
+  actions: {
+    alignSelf: "center",
+    maxWidth: 472,
+    width: "100%",
+  },
   body: {
     lineHeight: Typography.fontSize16 * 1.45,
     textAlign: "center",
   },
   container: {
     alignItems: "center",
-    justifyContent: "space-between",
+    flex: 1,
   },
   copy: {
     alignItems: "center",
@@ -554,11 +591,10 @@ const styles = StyleSheet.create({
   },
   heroWrap: {
     alignItems: "center",
-    flex: 1,
+    alignSelf: "center",
     justifyContent: "center",
-    maxHeight: 160,
-    minHeight: 72,
-    width: "100%",
+    maxWidth: "100%",
+    width: 280,
   },
   kicker: {
     letterSpacing: 0,
@@ -569,22 +605,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  panelBody: {
-    alignItems: "center",
-    flex: 1,
-    gap: Spacing.md,
-    justifyContent: "center",
-    minHeight: 0,
-    width: "100%",
-  },
   panelContent: {
-    alignSelf: "center",
-    flex: 1,
-    gap: Spacing.md,
-    justifyContent: "space-between",
-    maxWidth: 520,
+    alignItems: "center",
+    flexGrow: 1,
+    gap: Spacing.xl,
+    justifyContent: "center",
     paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.xl,
+  },
+  panelScroll: {
+    flex: 1,
+    maxHeight: 820,
+    maxWidth: 540,
     width: "100%",
   },
   progressSegment: {
@@ -596,7 +628,14 @@ const styles = StyleSheet.create({
   progressWrap: {
     flexDirection: "row",
     gap: Spacing.sm,
+    maxWidth: 480,
     paddingHorizontal: Spacing.xl,
+    width: "100%",
+  },
+  stepContent: {
+    flexShrink: 1,
+    gap: Spacing.xl,
+    maxWidth: 480,
     width: "100%",
   },
   title: {
@@ -623,5 +662,15 @@ const styles = StyleSheet.create({
   visualContentFrame: {
     alignItems: "center",
     justifyContent: "center",
+  },
+  wideHero: {
+    width: 200,
+  },
+  widePanelContent: {
+    flexDirection: "row",
+    gap: Spacing.xl,
+  },
+  widePanelScroll: {
+    maxWidth: 880,
   },
 });

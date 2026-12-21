@@ -19,8 +19,8 @@ import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AppState,
-  type LayoutChangeEvent,
   Platform,
+  type LayoutChangeEvent,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -44,10 +44,22 @@ export default function AddToken() {
     width,
   });
   const layoutScale = getResponsiveScale(contentSize.width, contentSize.height);
-  const uploadButtonSize = layoutScale < 0.95 ? "compact" : "expanded";
-  const contentGap = Spacing.lg + Spacing.sm * layoutScale;
-  const contentTopPadding =
-    Platform.OS === "ios" ? 56 + Spacing.md : Spacing.md;
+  const isCompactLandscape =
+    contentSize.width > contentSize.height && contentSize.height < 500;
+  const [bodySize, setBodySize] = useState({ width: 0, height: 0 });
+  const [actionsHeight, setActionsHeight] = useState(100);
+  const isHorizontal = isCompactLandscape || bodySize.width >= 560;
+  const actionsWidth = isHorizontal
+    ? Math.min(bodySize.width * 0.44, isCompactLandscape ? 320 : 260)
+    : Math.min(bodySize.width, 360);
+  const scannerSize = Math.max(
+    0,
+    Math.min(
+      isCompactLandscape ? 280 : 440,
+      bodySize.width - (isHorizontal ? actionsWidth + Spacing.xl : 0),
+      bodySize.height - (isHorizontal ? 0 : actionsHeight + Spacing.xl),
+    ),
+  );
   const borderColor = theme.border;
   const transparentColor = theme.transparent;
   const tabBarBackgroundColor = theme.background;
@@ -109,60 +121,106 @@ export default function AddToken() {
 
   const content = (
     <SafeAreaView edges={["bottom", "left", "right"]} style={styles.safeArea}>
-      <View
-        style={[
-          styles.container,
-          {
-            gap: contentGap,
-            paddingTop: contentTopPadding,
-          },
-        ]}
-      >
-        <View collapsable={false}>
+      <View style={styles.container}>
+        {!isCompactLandscape && (
           <ThemedText
             fontWeight="bold"
-            fontSize={Typography.fontSize28 * layoutScale}
+            fontSize={Typography.fontSize24 * layoutScale}
             maxFontSizeMultiplier={1.15}
             style={styles.title}
           >
             <Trans>Pair new Push Token</Trans>
           </ThemedText>
-        </View>
-        <View style={styles.scanner}>
-          {shouldShowPermissionSplash ? (
-            <CameraPermissionSplash
-              disabled={isRequestingPermission}
-              onContinue={() => {
-                void handleRequestPermission();
-              }}
-            />
-          ) : (
-            <QRCodeScanner
-              permission={permission}
-              onQRCodeScanned={handleQRCodeScanned}
-            />
-          )}
-        </View>
-        <View style={[styles.splitter, { gap: Spacing.lg * layoutScale }]}>
+        )}
+        <View
+          style={styles.body}
+          onLayout={({ nativeEvent: { layout } }) => {
+            setBodySize({ width: layout.width, height: layout.height });
+          }}
+        >
           <View
-            style={[styles.splitterLine, { backgroundColor: borderColor }]}
-          />
-          <ThemedText
-            style={{ color: borderColor }}
-            fontSize={Typography.fontSize16 * layoutScale}
-            fontWeight="bold"
-            maxFontSizeMultiplier={1.15}
+            style={[
+              styles.pairingGroup,
+              isHorizontal && styles.horizontalGroup,
+            ]}
           >
-            <Trans>OR</Trans>
-          </ThemedText>
-          <View
-            style={[styles.splitterLine, { backgroundColor: borderColor }]}
-          />
+            <View
+              style={[
+                styles.scanner,
+                { width: scannerSize, height: scannerSize },
+              ]}
+            >
+              {shouldShowPermissionSplash ? (
+                <CameraPermissionSplash
+                  disabled={isRequestingPermission}
+                  onContinue={() => {
+                    void handleRequestPermission();
+                  }}
+                />
+              ) : (
+                <QRCodeScanner
+                  showHint={!isCompactLandscape}
+                  permission={permission}
+                  onQRCodeScanned={handleQRCodeScanned}
+                />
+              )}
+            </View>
+            <View
+              onLayout={({ nativeEvent: { layout } }) => {
+                setActionsHeight(layout.height);
+              }}
+              style={[
+                styles.actions,
+                { width: actionsWidth },
+                isCompactLandscape && styles.landscapeActions,
+              ]}
+            >
+              {isCompactLandscape && (
+                <View style={styles.landscapeCopy}>
+                  <ThemedText
+                    fontWeight="bold"
+                    fontSize={Typography.fontSize24}
+                    maxFontSizeMultiplier={1.15}
+                  >
+                    <Trans>Pair new Push Token</Trans>
+                  </ThemedText>
+                  <ThemedText
+                    themeColor="textSecondary"
+                    maxFontSizeMultiplier={1.15}
+                  >
+                    <Trans>Place the QR code inside the frame</Trans>
+                  </ThemedText>
+                </View>
+              )}
+              {!isCompactLandscape && (
+                <View style={styles.splitter}>
+                  <View
+                    style={[
+                      styles.splitterLine,
+                      { backgroundColor: borderColor },
+                    ]}
+                  />
+                  <ThemedText
+                    themeColor="textSecondary"
+                    fontSize={Typography.fontSize14}
+                  >
+                    <Trans>OR</Trans>
+                  </ThemedText>
+                  <View
+                    style={[
+                      styles.splitterLine,
+                      { backgroundColor: borderColor },
+                    ]}
+                  />
+                </View>
+              )}
+              <UploadQRCodeButton
+                onQRCodeScanned={handleQRCodeScanned}
+                size="compact"
+              />
+            </View>
+          </View>
         </View>
-        <UploadQRCodeButton
-          onQRCodeScanned={handleQRCodeScanned}
-          size={uploadButtonSize}
-        />
       </View>
     </SafeAreaView>
   );
@@ -188,20 +246,43 @@ export default function AddToken() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  actions: {
+    gap: Spacing.md,
+  },
+  body: {
+    alignItems: "center",
     flex: 1,
-    paddingBottom: Spacing.lg,
-    paddingHorizontal: Spacing.xl,
+    justifyContent: "center",
+    minHeight: 0,
+  },
+  container: {
+    alignSelf: "center",
+    flex: 1,
+    gap: Spacing.md,
+    maxWidth: 720,
+    padding: Spacing.lg,
+    width: "100%",
+  },
+  horizontalGroup: {
+    alignItems: "center",
+    flexDirection: "row",
+  },
+  landscapeActions: {
+    gap: Spacing.xl,
+  },
+  landscapeCopy: {
+    gap: Spacing.md,
+  },
+  pairingGroup: {
+    alignItems: "center",
+    gap: Spacing.xl,
   },
   safeArea: {
     flex: 1,
   },
   scanner: {
     borderRadius: Radii.xl,
-    flex: 1,
-    minHeight: 200,
     overflow: "hidden",
-    width: "100%",
   },
   sheet: {
     flex: 1,
@@ -209,6 +290,7 @@ const styles = StyleSheet.create({
   splitter: {
     alignItems: "center",
     flexDirection: "row",
+    gap: Spacing.md,
   },
   splitterLine: {
     flex: 1,

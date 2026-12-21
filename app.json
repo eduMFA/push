@@ -4,13 +4,13 @@
     "name": "eduMFA Push",
     "slug": "edumfa",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/app-icons/icon-default.png",
     "userInterfaceStyle": "automatic",
     "scheme": "edumfa-push",
     "ios": {
       "icon": "./assets/app-icons/edumfa.icon",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "io.edumfa.push",
       "userInterfaceStyle": "automatic",
       "config": {

@@ -1,3 +1,4 @@
+import { useContentLayout } from "@/hooks/use-content-layout";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Radii, Spacing, Typography } from "@/constants/theme";
@@ -14,6 +15,7 @@ export default function LicensesScreen() {
   const theme = useTheme();
   const { t } = useLingui();
   const { bottom } = useSafeAreaInsets();
+  const { paddingLeft, paddingRight } = useContentLayout();
   const licenseCount = OPEN_SOURCE_LICENSES.length;
 
   return (
@@ -22,7 +24,7 @@ export default function LicensesScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Spacing.xl * 2 + bottom },
+          { paddingLeft, paddingRight, paddingBottom: Spacing.xl * 2 + bottom },
         ]}
         data={OPEN_SOURCE_LICENSES}
         keyExtractor={(item) => item.id}

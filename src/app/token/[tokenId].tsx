@@ -1,3 +1,4 @@
+import { useContentLayout } from "@/hooks/use-content-layout";
 import {
   getEditableTokenFields,
   getParamValue,
@@ -36,6 +37,7 @@ function TokenScrollView({
   contentTopInset: number;
   keyboardShouldPersistTaps?: "always" | "handled" | "never";
 }) {
+  const { paddingLeft, paddingRight } = useContentLayout();
   const theme = useTheme();
   const backgroundColor = theme.background;
 
@@ -46,6 +48,8 @@ function TokenScrollView({
       contentContainerStyle={[
         styles.content,
         {
+          paddingLeft,
+          paddingRight,
           paddingBottom: Spacing.xl + contentBottomInset,
           paddingTop: contentTopInset,
         },

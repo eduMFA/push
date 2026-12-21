@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   token: {
     alignItems: "center",
     flexDirection: "row",
-    height: 70,
+    minHeight: 70,
     padding: Spacing.md,
   },
   tokenCard: {

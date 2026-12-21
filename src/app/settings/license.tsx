@@ -1,3 +1,4 @@
+import { useContentLayout } from "@/hooks/use-content-layout";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing, Typography } from "@/constants/theme";
 import { OPEN_SOURCE_LICENSES } from "@/generated/open-source-licenses";
@@ -10,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function LicenseScreen() {
   const { t } = useLingui();
   const { bottom } = useSafeAreaInsets();
+  const { paddingLeft, paddingRight } = useContentLayout();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const item = OPEN_SOURCE_LICENSES.find((license) => license.id === id);
 
@@ -20,7 +22,11 @@ export default function LicenseScreen() {
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: Spacing.xl * 2 + bottom },
+            {
+              paddingLeft,
+              paddingRight,
+              paddingBottom: Spacing.xl * 2 + bottom,
+            },
           ]}
         >
           <ThemedText selectable>
@@ -41,7 +47,7 @@ export default function LicenseScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Spacing.xl * 2 + bottom },
+          { paddingLeft, paddingRight, paddingBottom: Spacing.xl * 2 + bottom },
         ]}
       >
         <ThemedText fontSize={Typography.fontSize20} fontWeight="semiBold">

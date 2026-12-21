@@ -271,21 +271,18 @@ function RootLayoutContent() {
           name="token/add"
           options={{
             headerShadowVisible: false,
-            headerTransparent: Platform.OS === "ios" ? true : false,
+            headerTransparent: false,
             title: "",
             presentation:
-              Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && osName !== "iPadOS"
-                  ? "formSheet"
-                  : "modal"
+              Platform.OS === "ios" && osName === "iPadOS"
+                ? "formSheet"
                 : "modal",
-            sheetAllowedDetents: [0.75],
+            sheetAllowedDetents: [1],
+            sheetExpandsWhenScrolledToEdge: false,
             sheetInitialDetentIndex: 0,
             gestureEnabled: false,
             contentStyle: {
-              backgroundColor: isLiquidGlassAvailable()
-                ? "transparent"
-                : tabBarBackgroundColor,
+              backgroundColor: tabBarBackgroundColor,
             },
             headerBlurEffect: isLiquidGlassAvailable()
               ? undefined

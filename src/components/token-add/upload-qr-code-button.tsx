@@ -1,7 +1,12 @@
 import QRCodeScannerSymbol from "@expo/material-symbols/qr_code_scanner.xml";
 import { Button, Host, Icon, Row, Spacer, Text } from "@expo/ui";
 import { height as composeHeight } from "@expo/ui/jetpack-compose/modifiers";
-import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
+import {
+  buttonStyle,
+  controlSize,
+  frame,
+  minimumScaleFactor,
+} from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
 import * as Camera from "expo-camera";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
@@ -47,7 +52,10 @@ export function UploadQRCodeButton({
   const isCompact = size === "compact";
 
   return (
-    <Host matchContents={{ vertical: true }}>
+    <Host
+      ignoreSafeArea={Platform.OS === "ios" ? "all" : undefined}
+      matchContents={{ vertical: true }}
+    >
       <Button
         onPress={() => {
           void pickAndScanQRCode(onQRCodeScanned);
@@ -60,8 +68,14 @@ export function UploadQRCodeButton({
           composeHeight(isCompact ? 56 : 100),
         ]}
       >
-        <Row alignment="center" spacing={6}>
-          <Spacer flexible />
+        <Row
+          alignment="center"
+          spacing={6}
+          modifiers={
+            Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : undefined
+          }
+        >
+          {Platform.OS === "android" && <Spacer flexible />}
           <Icon
             name={Icon.select({
               ios: "qrcode.viewfinder",
@@ -71,6 +85,7 @@ export function UploadQRCodeButton({
           />
           <Text
             numberOfLines={1}
+            modifiers={[minimumScaleFactor(0.8)]}
             textStyle={
               isCompact
                 ? ANDROID_COMPACT_TEXT_STYLE
@@ -79,7 +94,7 @@ export function UploadQRCodeButton({
           >
             {t`Upload QR Code`}
           </Text>
-          <Spacer flexible />
+          {Platform.OS === "android" && <Spacer flexible />}
         </Row>
       </Button>
     </Host>

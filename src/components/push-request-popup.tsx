@@ -21,8 +21,9 @@ import {
   StyleSheet,
   View,
   useColorScheme,
-  useWindowDimensions,
 } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Animated, {
   Easing,
   FadeIn,
@@ -92,15 +93,13 @@ export function PushRequestPopup({
 
   if (!currentRequest) return null;
 
-  return (
-    <Modal
-      visible
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      onRequestClose={handleDismiss}
-    >
-      <View style={styles.container}>
+  const content = (
+    <SafeAreaProvider style={styles.overlay}>
+      <SafeAreaView
+        style={styles.container}
+        accessibilityViewIsModal
+        onAccessibilityEscape={handleDismiss}
+      >
         <AnimatedBlurView
           style={StyleSheet.absoluteFill}
           intensity={55}
@@ -114,7 +113,25 @@ export function PushRequestPopup({
           onAction={handleAction}
           isSubmitting={isSubmitting}
         />
-      </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+
+  // Stay in the app's window on iOS so rotation and fold transitions don't
+  // negotiate orientation with a second modal view controller.
+  return Platform.OS === "ios" ? (
+    <FullWindowOverlay unstable_accessibilityContainerViewIsModal>
+      {content}
+    </FullWindowOverlay>
+  ) : (
+    <Modal
+      visible
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={handleDismiss}
+    >
+      {content}
     </Modal>
   );
 }
@@ -134,7 +151,6 @@ function PopupCard({
 }: PopupCardProps) {
   const { t } = useLingui();
   const theme = useTheme();
-  const { width, height } = useWindowDimensions();
   const token = useTokenStore((state) =>
     state.tokens.find((candidate) => candidate.id === request.serial),
   );
@@ -168,8 +184,6 @@ function PopupCard({
       ),
     ),
   ];
-  const cardWidth = Math.min(width - Spacing.xl * 2, 420);
-  const cardMaxHeight = Math.max(320, height - Spacing.xl * 2);
 
   return (
     <Animated.View
@@ -178,8 +192,6 @@ function PopupCard({
         {
           backgroundColor: theme.background,
           borderColor: theme.border,
-          width: cardWidth,
-          maxHeight: cardMaxHeight,
         },
         animatedStyle,
       ]}
@@ -187,7 +199,8 @@ function PopupCard({
       exiting={FadeOut.duration(200)}
     >
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        style={styles.scroll}
+        contentInsetAdjustmentBehavior="never"
         bounces={false}
         contentContainerStyle={styles.scrollContent}
       >
@@ -280,24 +293,22 @@ function PopupCard({
             {t`${totalPending} requests are waiting. Review each one separately.`}
           </ThemedText>
         ) : null}
-
         <RequestExpiryProgress
           deadline={getPushRequestDeadline(request.sentAt)}
         />
-
-        <View style={styles.buttonContainer}>
-          <ActionButton
-            label={t`Deny`}
-            onPress={() => onAction("decline")}
-            disabled={isSubmitting}
-          />
-          <ActionButton
-            label={t`Approve`}
-            onPress={() => onAction("accept")}
-            disabled={isSubmitting}
-          />
-        </View>
       </ScrollView>
+      <View style={styles.buttonContainer}>
+        <ActionButton
+          label={t`Deny`}
+          onPress={() => onAction("decline")}
+          disabled={isSubmitting}
+        />
+        <ActionButton
+          label={t`Approve`}
+          onPress={() => onAction("accept")}
+          disabled={isSubmitting}
+        />
+      </View>
     </Animated.View>
   );
 }
@@ -448,7 +459,9 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     flexDirection: "row",
+    flexShrink: 0,
     gap: Spacing.md,
+    padding: Spacing.lg,
   },
   buttonDisabled: {
     opacity: 0.5,
@@ -457,10 +470,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   container: {
-    ...StyleSheet.absoluteFill,
     alignItems: "center",
+    flex: 1,
     justifyContent: "center",
-    padding: Spacing.xl,
+    padding: Spacing.lg,
   },
   guidance: {
     borderCurve: "continuous",
@@ -476,12 +489,19 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginRight: 0,
   },
+  overlay: {
+    ...StyleSheet.absoluteFill,
+  },
   popup: {
     borderCurve: "continuous",
     borderRadius: Radii.xl,
     borderWidth: 1,
     boxShadow: "0 12px 36px rgba(0, 0, 0, 0.24)",
+    flexShrink: 1,
+    maxHeight: "100%",
+    maxWidth: 440,
     overflow: "hidden",
+    width: "100%",
   },
   requestMessage: {
     borderCurve: "continuous",
@@ -489,6 +509,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: Spacing.sm,
     padding: Spacing.lg,
+  },
+  scroll: {
+    flexShrink: 1,
   },
   scrollContent: {
     gap: Spacing.lg,

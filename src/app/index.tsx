@@ -10,6 +10,8 @@ import { TokenListItem } from "@/components/token-list-item";
 import { Spacing } from "@/constants/theme";
 import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmation";
 import { useDevMenu } from "@/hooks/use-dev-menu";
+import { useContentLayout } from "@/hooks/use-content-layout";
+import { osName } from "expo-device";
 import { useTheme } from "@/hooks/use-theme";
 import { useTokenRefresh } from "@/hooks/use-token-refresh";
 import { useToken } from "@/hooks/use-token";
@@ -62,6 +64,21 @@ export default function Tokens() {
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isAndroidDevMenuVisible, setIsAndroidDevMenuVisible] = useState(false);
+  const { contentWidth, fontScale, paddingLeft, paddingRight } =
+    useContentLayout(1200);
+  const numColumns = Math.max(
+    1,
+    Math.min(
+      3,
+      Math.floor(
+        (contentWidth + Spacing.lg) /
+          (320 * Math.max(1, fontScale) + Spacing.lg),
+      ),
+    ),
+  );
+  const tokenWidth =
+    (contentWidth - Spacing.lg * (numColumns - 1)) / numColumns;
+  const useTopAddButton = osName === "iPadOS";
   const { bottom, top } = useSafeAreaInsets();
   const theme = useTheme();
   const androidSearchBarRef = useRef<AndroidTokenSearchBarHandle>(null);
@@ -171,7 +188,7 @@ export default function Tokens() {
           key={item.id}
           entering={FadeIn}
           exiting={FadeOut}
-          style={styles.tokenWrapper}
+          style={[styles.tokenWrapper, { width: tokenWidth }]}
         >
           <TokenListItem
             actions={tokenActions}
@@ -181,7 +198,7 @@ export default function Tokens() {
         </Animated.View>
       );
     },
-    [confirmDeleteToken, rolloutToken, router, t],
+    [confirmDeleteToken, rolloutToken, router, t, tokenWidth],
   );
 
   const toolbarAddButton = (
@@ -256,7 +273,7 @@ export default function Tokens() {
           </Stack.Toolbar.Menu>
         )}
         {Platform.OS === "ios" &&
-          !isLiquidGlassAvailable() &&
+          (!isLiquidGlassAvailable() || useTopAddButton) &&
           hasTokens &&
           toolbarAddButton}
       </Stack.Toolbar>
@@ -298,12 +315,13 @@ export default function Tokens() {
       iosHeader
     );
 
-  const footer = isLiquidGlassAvailable() ? (
-    <Stack.Toolbar placement="bottom">
-      <Stack.Toolbar.SearchBarSlot />
-      {hasTokens && toolbarAddButton}
-    </Stack.Toolbar>
-  ) : null;
+  const footer =
+    isLiquidGlassAvailable() && !useTopAddButton ? (
+      <Stack.Toolbar placement="bottom">
+        <Stack.Toolbar.SearchBarSlot />
+        {hasTokens && toolbarAddButton}
+      </Stack.Toolbar>
+    ) : null;
 
   const androidDevMenuSheet =
     Platform.OS === "android" && __DEV__ ? (
@@ -355,6 +373,9 @@ export default function Tokens() {
       {hasTokens ? (
         <KeyboardAvoidingView behavior="height" style={styles.listContainer}>
           <Animated.FlatList
+            key={numColumns}
+            numColumns={numColumns}
+            columnWrapperStyle={numColumns > 1 ? styles.tokenRow : undefined}
             scrollToOverflowEnabled
             contentInsetAdjustmentBehavior="automatic"
             onScroll={onScroll}
@@ -366,6 +387,8 @@ export default function Tokens() {
             contentContainerStyle={[
               styles.contentContainer,
               {
+                paddingLeft,
+                paddingRight,
                 paddingBottom: Platform.select({
                   android: filteredTokens.length > 0 ? 100 + bottom : 0,
                   default: 0,
@@ -375,7 +398,9 @@ export default function Tokens() {
             renderItem={renderItem}
             data={filteredTokens}
             keyExtractor={(item) => item.id}
-            itemLayoutAnimation={LinearTransition}
+            itemLayoutAnimation={
+              numColumns === 1 ? LinearTransition : undefined
+            }
             ListEmptyComponent={<EmptyTokenSearch query={searchText} />}
             ListHeaderComponent={
               !searchQuery && !isSearchFocused ? NotificationNotice : undefined
@@ -426,6 +451,7 @@ const styles = StyleSheet.create({
   listContainer: {
     flex: 1,
   },
+  tokenRow: { gap: Spacing.lg },
   tokenWrapper: {
     marginVertical: Spacing.sm,
   },

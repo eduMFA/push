@@ -2,6 +2,7 @@ import { ThemedText } from "@/components/themed-text";
 import { Radii, Spacing, StaticColors, Typography } from "@/constants/theme";
 import { Trans } from "@lingui/react/macro";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 const scanHintBackgroundColor = "rgba(0, 0, 0, 0.62)";
@@ -9,30 +10,53 @@ const scanOverlayBackgroundColor = "rgba(0, 0, 0, 0.34)";
 const scanWindowBorderColor = "rgba(255, 255, 255, 0.38)";
 const scanWindowBackgroundColor = "rgba(0, 0, 0, 0.08)";
 
-export function ScannerOverlay() {
+export function ScannerOverlay({ showHint = true }: { showHint?: boolean }) {
+  const [size, setSize] = useState(0);
   return (
-    <View pointerEvents="none" style={styles.scanOverlay}>
+    <View
+      pointerEvents="none"
+      style={styles.scanOverlay}
+      onLayout={({ nativeEvent: { layout } }) => {
+        setSize(
+          Math.max(
+            0,
+            Math.min(
+              layout.width * 0.65,
+              layout.height - (showHint ? 100 : 32),
+              240,
+            ),
+          ),
+        );
+      }}
+    >
       <View style={styles.scanDim} />
-      <View style={styles.scanWindow}>
+      <View
+        style={[
+          styles.scanWindow,
+          showHint && styles.scanWindowWithHint,
+          { width: size, height: size },
+        ]}
+      >
         <View style={[styles.scanCorner, styles.scanCornerTopLeft]} />
         <View style={[styles.scanCorner, styles.scanCornerTopRight]} />
         <View style={[styles.scanCorner, styles.scanCornerBottomLeft]} />
         <View style={[styles.scanCorner, styles.scanCornerBottomRight]} />
       </View>
-      {isLiquidGlassAvailable() ? (
-        <GlassView
-          colorScheme="dark"
-          glassEffectStyle="regular"
-          style={styles.scanHint}
-          tintColor="rgba(0, 0, 0, 0.35)"
-        >
-          <ScanHintText />
-        </GlassView>
-      ) : (
-        <View style={[styles.scanHint, styles.scanHintFallback]}>
-          <ScanHintText />
-        </View>
-      )}
+      {showHint &&
+        (isLiquidGlassAvailable() ? (
+          <GlassView
+            colorScheme="dark"
+            glassEffectStyle="regular"
+            style={styles.scanHint}
+            tintColor="rgba(0, 0, 0, 0.35)"
+          >
+            <ScanHintText />
+          </GlassView>
+        ) : (
+          <View style={[styles.scanHint, styles.scanHintFallback]}>
+            <ScanHintText />
+          </View>
+        ))}
     </View>
   );
 }
@@ -96,18 +120,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: Radii.pill,
     bottom: Spacing.lg,
-    left: Spacing.xl,
+    left: Spacing.md,
     minHeight: 34,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.sm,
     position: "absolute",
-    right: Spacing.xl,
+    right: Spacing.md,
   },
   scanHintFallback: {
     backgroundColor: scanHintBackgroundColor,
   },
   scanHintText: {
     color: StaticColors.white,
-    lineHeight: 34,
+    lineHeight: 20,
     textAlign: "center",
   },
   scanOverlay: {
@@ -120,12 +145,12 @@ const styles = StyleSheet.create({
     top: 0,
   },
   scanWindow: {
-    aspectRatio: 1,
     backgroundColor: scanWindowBackgroundColor,
     borderColor: scanWindowBorderColor,
     borderRadius: Radii.xl,
     borderWidth: 1,
-    maxWidth: 240,
-    width: "60%",
+  },
+  scanWindowWithHint: {
+    marginBottom: 36,
   },
 });
