@@ -24,7 +24,7 @@ export function EmptyTokenList({
   showAddButton: boolean;
   onAddToken: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { left, right, bottom } = useSafeAreaInsets();
   const { t } = useLingui();
   const buttonWidth = Math.min(320, width - left - right - Spacing.xl * 2);
@@ -44,13 +44,15 @@ export function EmptyTokenList({
         },
       ]}
     >
-      <ThemedView type="backgroundSecondary" style={styles.noTokenIcon}>
-        <SymbolView
-          name={{ ios: "lock.shield", android: "shield_lock" }}
-          size={36}
-          tintColor={StaticColors.grey}
-        />
-      </ThemedView>
+      {height >= 440 && (
+        <ThemedView type="backgroundSecondary" style={styles.noTokenIcon}>
+          <SymbolView
+            name={{ ios: "lock.shield", android: "shield_lock" }}
+            size={36}
+            tintColor={StaticColors.grey}
+          />
+        </ThemedView>
+      )}
       <ThemedText
         fontSize={Typography.fontSize24}
         fontWeight="semiBold"

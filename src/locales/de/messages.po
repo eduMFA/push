@@ -31,13 +31,13 @@ msgid "Activity Log"
 msgstr "Aktivitätsprotokoll"
 
 #: src/app/index.tsx:413
-#: src/components/token-home/empty-token-list.tsx:95
 #: src/components/token-home/empty-token-list.tsx:97
-#: src/components/token-home/token-split-view.tsx:138
+#: src/components/token-home/empty-token-list.tsx:99
+#: src/components/token-home/token-split-view.tsx:139
 msgid "Add token"
 msgstr "Token hinzufügen"
 
-#: src/components/token-home/empty-token-list.tsx:67
+#: src/components/token-home/empty-token-list.tsx:69
 msgid "Add your first eduMFA Push token to approve sign-ins securely from this device."
 msgstr "Füge deinen ersten eduMFA Push-Token hinzu, um Anmeldungen sicher von diesem Gerät aus zu genehmigen."
 
@@ -173,7 +173,7 @@ msgstr "Ablehnen"
 #: src/app/index.tsx:211
 #: src/app/token/[tokenId].tsx:216
 #: src/components/token-home/android-token-pane.tsx:80
-#: src/components/token-home/token-split-view.tsx:177
+#: src/components/token-home/token-split-view.tsx:178
 #: src/hooks/use-delete-token-confirmation.ts:22
 msgid "Delete"
 msgstr "Löschen"
@@ -206,7 +206,7 @@ msgstr "Fertig"
 #: src/app/index.tsx:202
 #: src/app/token/[tokenId].tsx:208
 #: src/components/token-home/android-token-pane.tsx:74
-#: src/components/token-home/token-split-view.tsx:169
+#: src/components/token-home/token-split-view.tsx:170
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -460,7 +460,7 @@ msgstr "Kein QR-Code gefunden"
 msgid "No tokens found"
 msgstr "Keine Token gefunden"
 
-#: src/components/token-home/empty-token-list.tsx:59
+#: src/components/token-home/empty-token-list.tsx:61
 msgid "No tokens yet"
 msgstr "Noch keine Token vorhanden"
 
@@ -528,11 +528,11 @@ msgstr "Öffne die Einstellungen deines Geräts und suche nach eduMFA Push."
 msgid "Open-source licenses"
 msgstr "Open-Source-Lizenzen"
 
-#: src/app/token/add.tsx:172
+#: src/app/token/add.tsx:182
 msgid "OR"
 msgstr "ODER"
 
-#: src/app/token/add.tsx:144
+#: src/app/token/add.tsx:125
 msgid "Pair new Push Token"
 msgstr "Neues Push-Token koppeln"
 
@@ -677,7 +677,7 @@ msgstr "Authenticator-Apps suchen"
 
 #: src/app/index.tsx:274
 #: src/app/index.tsx:346
-#: src/components/token-home/token-split-view.tsx:88
+#: src/components/token-home/token-split-view.tsx:89
 msgid "Search tokens"
 msgstr "Token suchen"
 
@@ -708,7 +708,7 @@ msgid "Setting up notifications…"
 msgstr "Mitteilungen werden eingerichtet…"
 
 #: src/app/settings/index.tsx:284
-#: src/components/token-home/token-split-view.tsx:97
+#: src/components/token-home/token-split-view.tsx:98
 msgid "Settings"
 msgstr "Einstellungen"
 
