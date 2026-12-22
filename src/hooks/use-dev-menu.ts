@@ -20,6 +20,7 @@ import KeySymbol from "@expo/material-symbols/key.xml";
 import NotificationAddSymbol from "@expo/material-symbols/notification_add.xml";
 import NotificationsSymbol from "@expo/material-symbols/notifications.xml";
 import PlayArrowSymbol from "@expo/material-symbols/play_arrow.xml";
+import QrCodeScannerSymbol from "@expo/material-symbols/qr_code_scanner.xml";
 import RestartAltSymbol from "@expo/material-symbols/restart_alt.xml";
 import SyncSymbol from "@expo/material-symbols/sync.xml";
 import { useRouter } from "expo-router";
@@ -62,18 +63,18 @@ export function useDevMenu(): DevMenuSection[] {
   const resetOnboarding = useSettingsStore((state) => state.resetOnboarding);
   const startScreenshotMode = useScreenshotMode((state) => state.start);
   const openScreenshotMode = async (
-    screen: "tokens" | "sign-in" | "activity",
+    screen: "tokens" | "sign-in" | "activity" | "scanner",
   ) => {
     try {
-      await startScreenshotMode(screen === "activity" ? "tokens" : screen);
+      await startScreenshotMode(screen === "sign-in" ? "sign-in" : "tokens");
+      const token = useScreenshotMode.getState().tokens?.[0];
+      if (!token) return;
+      if (screen === "scanner") router.push("/token/add");
       if (screen === "activity") {
-        const token = useScreenshotMode.getState().tokens?.[0];
-        if (token) {
-          router.push({
-            pathname: "/token/activity",
-            params: { tokenId: token.id },
-          });
-        }
+        router.push({
+          pathname: "/token/activity",
+          params: { tokenId: token.id },
+        });
       }
     } catch {
       Alert.alert("Could not start Screenshot Mode");
@@ -286,6 +287,13 @@ export function useDevMenu(): DevMenuSection[] {
           key: "screenshot-mode-sign-in",
           label: "Screenshot Mode: Sign-in",
           onPress: () => openScreenshotMode("sign-in"),
+        },
+        {
+          androidIcon: QrCodeScannerSymbol,
+          iosIcon: "qrcode.viewfinder",
+          key: "screenshot-mode-scanner",
+          label: "Screenshot Mode: QR Scanner",
+          onPress: () => openScreenshotMode("scanner"),
         },
         {
           androidIcon: CodeSymbol,

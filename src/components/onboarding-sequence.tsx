@@ -10,7 +10,6 @@ import {
   getResponsiveScale,
   Radii,
   Spacing,
-  StaticColors,
   Typography,
 } from "@/constants/theme";
 import { useNotificationStatus } from "@/hooks/use-notifications";
@@ -48,14 +47,10 @@ import {
   NotificationStepActions,
   WelcomeStepActions,
 } from "./onboarding-sequence/step-actions";
-import {
-  VisualCardContent,
-  WelcomeVisualContent,
-} from "./onboarding-sequence/visual-content";
+import { OnboardingArtwork } from "./onboarding-sequence/visual-content";
 
 const BUTTON_SLIDE_EASING = Easing.inOut(Easing.cubic);
 const SWIPE_SLIDE_EASING = Easing.out(Easing.cubic);
-const VISUAL_CONTENT_WIDTH = 220;
 
 function OnboardingAppName() {
   const theme = useTheme();
@@ -98,10 +93,7 @@ export function OnboardingSequence() {
   const { height, width } = useWindowDimensions();
   const usableHeight = height - top - bottom;
   const layoutScale = getResponsiveScale(width, usableHeight);
-  const visualScale = Math.min(
-    layoutScale,
-    (width - Spacing.xl * 4) / VISUAL_CONTENT_WIDTH,
-  );
+
   const colorScheme = (useColorScheme() ?? "light") as "light" | "dark";
   const steps = useMemo<OnboardingStep[]>(
     () => [
@@ -141,8 +133,7 @@ export function OnboardingSequence() {
     () => steps.map((item) => item.accent[colorScheme]),
     [colorScheme, steps],
   );
-  const logoColor =
-    colorScheme === "dark" ? StaticColors.white : StaticColors.black;
+
   const screenProgress = useSharedValue(0);
   const shouldBlockNotificationAdvance =
     stepIndex === 1 &&
@@ -445,34 +436,13 @@ export function OnboardingSequence() {
                       <View
                         style={[
                           styles.visualCard,
-                          {
-                            backgroundColor: cardColor,
-                            padding: Spacing.xl,
-                          },
+                          { backgroundColor: cardColor },
                         ]}
                       >
-                        <View
-                          style={[
-                            styles.visualContentFrame,
-                            {
-                              transform: [
-                                {
-                                  scale: visualScale,
-                                },
-                              ],
-                            },
-                          ]}
-                        >
-                          {contentStepIndex === 0 ? (
-                            <WelcomeVisualContent logoColor={logoColor} />
-                          ) : (
-                            <VisualCardContent
-                              accentColor={contentAccentColor}
-                              index={contentStepIndex}
-                              pushUnavailable={isPushUnavailable}
-                            />
-                          )}
-                        </View>
+                        <OnboardingArtwork
+                          step={contentStep.id}
+                          pushUnavailable={isPushUnavailable}
+                        />
                       </View>
                     </View>
 
@@ -619,9 +589,5 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     width: "100%",
-  },
-  visualContentFrame: {
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

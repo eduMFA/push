@@ -402,7 +402,15 @@ function renderAndroidPhone(feature: Feature, output: string, screen: string) {
   ]);
 }
 
+const appStoreHeadlines = {
+  "review-sign-ins": ["Approve or deny", "each sign-in"],
+  "pair-a-token": ["Scan a code", "to get started"],
+  "manage-tokens": ["Find the right", "token fast"],
+  "view-activity": ["Look back at", "past sign-ins"],
+} satisfies Record<Feature["name"], [string, string]>;
+
 function renderIPhone(feature: Feature, output: string, screen: string) {
+  const [headline, emphasis] = appStoreHeadlines[feature.name];
   const backdrop = join(temp, "iphone-backdrop.png");
   const croppedScreen = join(temp, "iphone-screen.png");
   const mask = join(temp, "iphone-mask.png");
@@ -416,22 +424,32 @@ function renderIPhone(feature: Feature, output: string, screen: string) {
     [
       `<defs>${gradient("apple", 360, 1311, feature.background, feature.glow)}</defs>`,
       rect(0, 0, 603, 1311, "url(#apple)"),
-      orbit(302, 820, [245, 275, 305, 335, 365, 395, 425], "#FFFFFF25"),
-      circle(46, 637, 4, feature.accent),
-      circle(553, 749, 5, feature.accent),
-      circle(62, 997, 3, "#FFFFFF"),
-      icon("shield", 48, 53, 24, feature.accent),
-      label(82, 72, "eduMFA Push", 19, "#FFFFFF", "SemiBold"),
-      label(47, 166, feature.title[0], 59, "#FFFFFF", "Bold"),
-      label(47, 230, feature.title[1], 59, feature.accent, "Bold"),
-      label(49, 282, feature.description[0], 18, "#EFF5FF"),
+      // Broad bands frame the phone without competing with its screen.
+      circle(302, 984, 688, "#FFFFFF0D"),
+      circle(302, 984, 602, "#FFFFFF12"),
+      circle(302, 984, 510, "#FFFFFF18"),
+      label(301.5, 65, "eduMFA Push", 21, feature.accent, "SemiBold", "middle"),
+      label(301.5, 151, headline, 60, "#FFFFFF", "Bold", "middle"),
+      label(301.5, 218, emphasis, 60, feature.accent, "Bold", "middle"),
     ].join(""),
   );
-  render(mask, 737, 1603, 283, 615, rect(0, 0, 283, 615, "#FFFFFF", 44), true);
+  // Device Hub source coordinates: 324 × 648 bezel with a 283 × 615 opening.
+  const scale = 3;
+  const screenWidth = 283 * scale;
+  const screenHeight = 615 * scale;
+  render(
+    mask,
+    screenWidth,
+    screenHeight,
+    283,
+    615,
+    rect(0, 0, 283, 615, "#FFFFFF", 44),
+    true,
+  );
   magick([
     screen,
     "-resize",
-    "737x1603!",
+    `${screenWidth}x${screenHeight}!`,
     mask,
     "-alpha",
     "set",
@@ -445,16 +463,16 @@ function renderIPhone(feature: Feature, output: string, screen: string) {
     "(",
     bezel,
     "-resize",
-    "844x1688!",
+    `${324 * scale}x${648 * scale}!`,
     croppedScreen,
     "-geometry",
-    "+55+44",
+    `+${21 * scale}+${17 * scale}`,
     "-compose",
     "Over",
     "-composite",
     ")",
     "-geometry",
-    "+181+702",
+    "+117+566",
     "-compose",
     "Over",
     "-composite",
@@ -669,9 +687,20 @@ try {
   const app = join(root, "in-app");
   const apple = join(root, "app-store");
   const concepts = join(root, "apple-concepts");
-  mkdirSync(store, { recursive: true });
-  if (!argv.includes("--store-art")) {
+  const appStoreOnly = argv.includes("--app-store");
+  const playGraphicOnly = argv.includes("--store-art");
+  if (!playGraphicOnly) {
     mkdirSync(apple, { recursive: true });
+    features.forEach((feature, index) => {
+      renderIPhone(
+        feature,
+        join(apple, `0${index + 1}-${feature.name}.png`),
+        join(apple, "iphone-captures", `${feature.name}.png`),
+      );
+    });
+  }
+  if (!appStoreOnly) mkdirSync(store, { recursive: true });
+  if (!appStoreOnly && !playGraphicOnly) {
     mkdirSync(app, { recursive: true });
     mkdirSync(concepts, { recursive: true });
     features.forEach((feature, index) => {
@@ -679,11 +708,6 @@ try {
         feature,
         join(store, `0${index + 1}-${feature.name}.png`),
         join(store, "phone-captures", `phone-${feature.name}.png`),
-      );
-      renderIPhone(
-        feature,
-        join(apple, `0${index + 1}-${feature.name}.png`),
-        join(apple, "iphone-captures", `${feature.name}.png`),
       );
       render(
         join(app, `${feature.name}.png`),
@@ -697,7 +721,7 @@ try {
     });
     appleConcepts.forEach((concept) => renderAppleConcept(concepts, concept));
   }
-  renderPlayFeatureGraphic(store);
+  if (!appStoreOnly) renderPlayFeatureGraphic(store);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

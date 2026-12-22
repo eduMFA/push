@@ -73,3 +73,23 @@ test("dismisses a sample sign-in locally and keeps Screenshot Mode active", asyn
   await stop();
   expect(setToolsButtonVisible).toHaveBeenLastCalledWith(true);
 });
+
+test.each([0, 9, 18])(
+  "keeps the preview history in order at %i:00",
+  async (hour) => {
+    const now = new Date(2026, 0, 1, hour);
+    jest.useFakeTimers().setSystemTime(now);
+    try {
+      await useScreenshotMode.getState().start("sign-in");
+      const { request, activities } = useScreenshotMode.getState();
+      expect(request?.question).toContain("Campus Portal");
+      expect(activities[0].title).toBe(request?.title);
+      expect(activities[0].timestamp).toBeLessThanOrEqual(now.getTime());
+      expect(activities).toEqual(
+        [...activities].sort((a, b) => b.timestamp - a.timestamp),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  },
+);

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160" viewBox="0 0 300 160">
+  <defs>
+    <linearGradient id="teal" x2="0.6" y2="1">
+      <stop stop-color="#20B5B8"/><stop offset="1" stop-color="#036773"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="150" cy="80" rx="120" ry="56" fill="#16A9AC" opacity=".13"/>
+  <rect x="99" y="9" width="102" height="142" rx="23" fill="url(#teal)"/>
+  <rect x="104" y="14" width="92" height="132" rx="19" fill="#D9F7F5"/>
+  <rect x="135" y="20" width="30" height="7" rx="4" fill="#087F8C"/>
+  <rect x="61" y="44" width="178" height="65" rx="18" fill="#075F65" opacity=".2"/>
+  <rect x="61" y="39" width="178" height="65" rx="18" fill="white" stroke="#8DDBD9" stroke-width="2"/>
+  <circle cx="98" cy="72" r="24" fill="url(#teal)"/>
+  <path d="M83 82q5-5 5-13a10 10 0 0 1 20 0q0 8 5 13zM94 86a4 4 0 0 0 8 0" fill="white"/>
+  <path d="M77 63q1-6 7-10m28 0q6 4 7 10" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="135" y="60" width="85" height="8" rx="4" fill="#087F8C"/>
+  <rect x="135" y="77" width="60" height="7" rx="3.5" fill="#A3DAD9"/>
+  <rect x="112" y="114" width="34" height="22" rx="11" fill="#B2E5E3"/>
+  <rect x="153" y="114" width="35" height="22" rx="11" fill="#087F8C"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+    <path d="M125 121l8 8m0-8-8 8" stroke="#087F8C"/>
+    <path d="M164 125l4 4 9-9" stroke="white"/>
+    <path d="M49 113h14m-7-7v14M242 37h10m-5-5v10" stroke="#38B9B8"/>
+  </g>
+</svg>
