@@ -25,7 +25,7 @@ export default function TokenActivity() {
   );
   const { i18n, t } = useLingui();
   const theme = useTheme();
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   const sections = useMemo(() => {
     const days = new Map<
       string,
@@ -117,7 +117,11 @@ export default function TokenActivity() {
           styles.content,
           { paddingBottom: bottom + Spacing.xl },
         ]}
-        style={{ backgroundColor: theme.background }}
+        style={{
+          backgroundColor: theme.background,
+          marginLeft: left,
+          marginRight: right,
+        }}
         stickySectionHeadersEnabled
         initialNumToRender={12}
         maxToRenderPerBatch={12}

@@ -1,4 +1,4 @@
-import { isIPad, Radii, Spacing, Typography } from "@/constants/theme";
+import { Radii, Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { usePushRequestStore } from "@/stores/push-request";
 import { useTokenStore } from "@/stores/token";
@@ -32,6 +32,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { RequestProgressBar } from "./request-progress-bar";
 import { ThemedText } from "./themed-text";
@@ -97,13 +98,11 @@ export function PushRequestPopup({
       visible
       transparent
       animationType="none"
-      supportedOrientations={
-        isIPad ? ["portrait", "portrait-upside-down", "landscape"] : undefined
-      }
+      supportedOrientations={["portrait", "portrait-upside-down", "landscape"]}
       statusBarTranslucent
       onRequestClose={handleDismiss}
     >
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container}>
         <AnimatedBlurView
           style={StyleSheet.absoluteFill}
           intensity={55}
@@ -117,7 +116,7 @@ export function PushRequestPopup({
           onAction={handleAction}
           isSubmitting={isSubmitting}
         />
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -137,7 +136,8 @@ function PopupCard({
 }: PopupCardProps) {
   const { t } = useLingui();
   const theme = useTheme();
-  const { width, height } = useWindowDimensions();
+
+  const compact = useWindowDimensions().height < 540;
   const token = useTokenStore((state) =>
     state.tokens.find((candidate) => candidate.id === request.serial),
   );
@@ -171,8 +171,6 @@ function PopupCard({
       ),
     ),
   ];
-  const cardWidth = Math.min(width - Spacing.xl * 2, 420);
-  const cardMaxHeight = Math.max(320, height - Spacing.xl * 2);
 
   return (
     <Animated.View
@@ -181,8 +179,6 @@ function PopupCard({
         {
           backgroundColor: theme.background,
           borderColor: theme.border,
-          width: cardWidth,
-          maxHeight: cardMaxHeight,
         },
         animatedStyle,
       ]}
@@ -192,16 +188,21 @@ function PopupCard({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         bounces={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          compact && styles.compactContent,
+        ]}
       >
-        <TokenImage
-          imageUrl={token?.imageUrl}
-          appearance={token?.appearance}
-          label={token?.label}
-          size="medium"
-          animated
-          style={styles.organizationLogo}
-        />
+        {!compact && (
+          <TokenImage
+            imageUrl={token?.imageUrl}
+            appearance={token?.appearance}
+            label={token?.label}
+            size="medium"
+            animated
+            style={styles.organizationLogo}
+          />
+        )}
 
         <View style={styles.heading}>
           <ThemedText
@@ -459,6 +460,7 @@ const styles = StyleSheet.create({
   centeredText: {
     textAlign: "center",
   },
+  compactContent: { gap: Spacing.sm, padding: Spacing.md },
   container: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
@@ -484,7 +486,10 @@ const styles = StyleSheet.create({
     borderRadius: Radii.xl,
     borderWidth: 1,
     boxShadow: "0 12px 36px rgba(0, 0, 0, 0.24)",
+    maxHeight: "100%",
+    maxWidth: 420,
     overflow: "hidden",
+    width: "100%",
   },
   requestMessage: {
     borderCurve: "continuous",

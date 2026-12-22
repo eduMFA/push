@@ -12,9 +12,9 @@ import { TokenSplitView } from "@/components/token-home/token-split-view";
 import { TokenListItem } from "@/components/token-list-item";
 import {
   isAndroidTablet,
-  isIPad,
   readableContent,
   Spacing,
+  supportsAdaptiveSplitView,
 } from "@/constants/theme";
 import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmation";
 import { useDevMenu } from "@/hooks/use-dev-menu";
@@ -37,7 +37,10 @@ import {
   Text,
 } from "@expo/ui/jetpack-compose";
 import { imePadding, padding } from "@expo/ui/jetpack-compose/modifiers";
-import type { NavigationSplitViewColumn } from "@expo/ui/swift-ui";
+import type {
+  NavigationSplitViewColumn,
+  NavigationSplitViewVisibility,
+} from "@expo/ui/swift-ui";
 import { useLingui } from "@lingui/react/macro";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import {
@@ -63,10 +66,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// SwiftUI can control navigation in compact windows starting with iPadOS 17.
-const supportsIPadSplitView =
-  isIPad && parseInt(String(Platform.Version), 10) >= 17;
-
 export default function Tokens() {
   const router = useRouter();
   const { tokens, rolloutToken } = useToken();
@@ -77,12 +76,13 @@ export default function Tokens() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isAndroidDevMenuVisible, setIsAndroidDevMenuVisible] = useState(false);
   const { bottom, top, left, right } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const availableWidth = width - left - right;
   // Leave 368 dp for search and at least 392 dp for token details.
-  const androidSplit = Platform.OS === "android" && availableWidth >= 760;
+  const sideBySide = availableWidth >= 760;
+  const androidSplit = Platform.OS === "android" && sideBySide;
   const usesTokenPanes =
-    supportsIPadSplitView || androidSplit || isAndroidTablet;
+    supportsAdaptiveSplitView || androidSplit || isAndroidTablet;
   const theme = useTheme();
   const androidSearchBarRef = useRef<AndroidTokenSearchBarHandle>(null);
   const backgroundColor = theme.background;
@@ -123,16 +123,24 @@ export default function Tokens() {
   const [selectedId, setSelectedId] = useState<string>();
   const [compactColumn, setCompactColumn] =
     useState<NavigationSplitViewColumn>("sidebar");
+  // Remember the sidebar separately when it overlays the detail and when it fits alongside it.
+  const [wideVisibility, setWideVisibility] =
+    useState<NavigationSplitViewVisibility>("all");
+  const [narrowVisibility, setNarrowVisibility] =
+    useState<NavigationSplitViewVisibility>("automatic");
   const selectedToken = usesTokenPanes
     ? getSelectedToken(
         tokens,
         selectedId,
-        androidSplit || supportsIPadSplitView ? "split" : "compact",
+        androidSplit || supportsAdaptiveSplitView ? "split" : "compact",
       )
     : undefined;
   const selectToken = useCallback((id: string) => {
     setSelectedId(id);
-    if (supportsIPadSplitView) setCompactColumn("detail");
+    if (supportsAdaptiveSplitView) {
+      setCompactColumn("detail");
+      setNarrowVisibility("detailOnly");
+    }
   }, []);
   const { isRefreshing, onRefresh, onScroll } = useTokenRefresh(hasTokens);
   const stackHeaderStyle = useMemo(
@@ -216,7 +224,7 @@ export default function Tokens() {
           style={styles.tokenWrapper}
         >
           <TokenListItem
-            selected={selectedToken && selectedToken.id === item.id}
+            selected={selectedToken?.id === item.id}
             onSelect={usesTokenPanes ? selectToken : undefined}
             actions={tokenActions}
             isRolloutFinished={isRolloutFinished}
@@ -247,13 +255,18 @@ export default function Tokens() {
   const iosHeader = (
     <>
       <Stack.Screen options={{ headerShown: true }} />
-      <Stack.Screen.Title large style={{ color: tabBarTintColor }}>
+      <Stack.Screen.Title
+        large={height >= 540}
+        style={{ color: tabBarTintColor }}
+      >
         Tokens
       </Stack.Screen.Title>
       {hasTokens ? (
         <Stack.SearchBar
           placement={
-            !isIPad && isLiquidGlassAvailable() ? "integrated" : "stacked"
+            !supportsAdaptiveSplitView && isLiquidGlassAvailable()
+              ? "integrated"
+              : "stacked"
           }
           headerIconColor={tabBarTintColor}
           tintColor={tabBarTintColor}
@@ -311,7 +324,7 @@ export default function Tokens() {
           </Stack.Toolbar.Menu>
         )}
         {Platform.OS === "ios" &&
-          (!isLiquidGlassAvailable() || isIPad) &&
+          (!isLiquidGlassAvailable() || supportsAdaptiveSplitView) &&
           hasTokens &&
           toolbarAddButton}
       </Stack.Toolbar>
@@ -355,7 +368,7 @@ export default function Tokens() {
     );
 
   const footer =
-    !isIPad && isLiquidGlassAvailable() ? (
+    !supportsAdaptiveSplitView && isLiquidGlassAvailable() ? (
       <Stack.Toolbar placement="bottom">
         <Stack.Toolbar.SearchBarSlot />
         {hasTokens && toolbarAddButton}
@@ -488,6 +501,10 @@ export default function Tokens() {
         <TokenSplitView
           token={selectedToken}
           compactColumn={compactColumn}
+          columnVisibility={sideBySide ? wideVisibility : narrowVisibility}
+          onColumnVisibilityChange={
+            sideBySide ? setWideVisibility : setNarrowVisibility
+          }
           onCompactColumnChange={setCompactColumn}
           devMenuSections={devMenuSections}
           searchText={searchText}

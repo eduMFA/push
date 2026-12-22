@@ -31,7 +31,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function SettingsScreen() {
   const router = useRouter();
   const { t } = useLingui();
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   const theme = useTheme();
   const {
     hasPermission,
@@ -91,6 +91,7 @@ export default function SettingsScreen() {
   return (
     <>
       <ScrollView
+        style={{ marginLeft: left, marginRight: right }}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           readableContent,

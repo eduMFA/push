@@ -13,12 +13,13 @@ export default function LicensesScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useLingui();
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   const licenseCount = OPEN_SOURCE_LICENSES.length;
 
   return (
     <>
       <FlatList
+        style={{ marginLeft: left, marginRight: right }}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           readableContent,

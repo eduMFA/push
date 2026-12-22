@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function LicenseScreen() {
   const { t } = useLingui();
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const item = OPEN_SOURCE_LICENSES.find((license) => license.id === id);
 
@@ -17,6 +17,7 @@ export default function LicenseScreen() {
     return (
       <>
         <ScrollView
+          style={{ marginLeft: left, marginRight: right }}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[
             readableContent,
@@ -39,6 +40,7 @@ export default function LicenseScreen() {
   return (
     <>
       <ScrollView
+        style={{ marginLeft: left, marginRight: right }}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           readableContent,

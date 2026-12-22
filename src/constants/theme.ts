@@ -15,12 +15,18 @@ export const BRAND_COLOR = "#246FEE";
 
 export const isAndroidTablet =
   Platform.OS === "android" && deviceType === DeviceType.TABLET;
-export const isIPad = Platform.OS === "ios" && Platform.isPad;
+const isIPad = Platform.OS === "ios" && Platform.isPad;
 
-export const readableContent =
-  isIPad || Platform.OS === "android"
-    ? ({ alignSelf: "center", maxWidth: 720, width: "100%" } as const)
-    : undefined;
+// SwiftUI adapts to size class changes in the same navigation hierarchy.
+export const supportsAdaptiveSplitView =
+  Platform.OS === "ios" &&
+  parseInt(String(Platform.Version), 10) >= (isIPad ? 17 : 27);
+
+export const readableContent = {
+  alignSelf: "center",
+  maxWidth: 720,
+  width: "100%",
+} as const;
 
 export function useInterFonts() {
   return useFonts({

@@ -48,9 +48,12 @@ export default function AddToken() {
   const layoutScale = getResponsiveScale(contentSize.width, contentSize.height);
   const uploadButtonSize =
     layoutScale < 0.95 || contentSize.width >= 600 ? "compact" : "expanded";
-  const contentGap = Spacing.lg + Spacing.sm * layoutScale;
+  const shortSheet = contentSize.height < 520;
+  const contentGap = shortSheet
+    ? Spacing.sm
+    : Spacing.lg + Spacing.sm * layoutScale;
   const contentTopPadding =
-    Platform.OS === "ios" ? 56 + Spacing.md : Spacing.md;
+    Platform.OS === "ios" && !shortSheet ? 56 + Spacing.md : Spacing.md;
   const borderColor = theme.border;
   const transparentColor = theme.transparent;
   const tabBarBackgroundColor = theme.background;
@@ -111,7 +114,14 @@ export default function AddToken() {
   }, []);
 
   const content = (
-    <SafeAreaView edges={["bottom", "left", "right"]} style={styles.safeArea}>
+    <SafeAreaView
+      edges={
+        shortSheet
+          ? ["bottom", "left", "right", "top"]
+          : ["bottom", "left", "right"]
+      }
+      style={styles.safeArea}
+    >
       <ScrollView
         alwaysBounceVertical={false}
         contentInsetAdjustmentBehavior="never"

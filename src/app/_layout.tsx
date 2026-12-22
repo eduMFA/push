@@ -3,7 +3,7 @@ import { OnboardingSequence } from "@/components/onboarding-sequence";
 import { ThemedText } from "@/components/themed-text";
 import {
   isAndroidTablet,
-  isIPad,
+  supportsAdaptiveSplitView,
   Typography,
   useInterFonts,
 } from "@/constants/theme";
@@ -246,7 +246,7 @@ function RootLayoutContent() {
             title: "",
             presentation:
               Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && !isIPad
+                ? isLiquidGlassAvailable() && !supportsAdaptiveSplitView
                   ? "formSheet"
                   : "modal"
                 : "modal",
@@ -280,7 +280,7 @@ function RootLayoutContent() {
             title: "",
             presentation:
               Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && !isIPad
+                ? isLiquidGlassAvailable() && !supportsAdaptiveSplitView
                   ? "formSheet"
                   : "modal"
                 : "modal",
@@ -302,7 +302,7 @@ function RootLayoutContent() {
         <Stack.Screen
           name="token/[tokenId]"
           options={{
-            presentation: isIPad ? "modal" : "card",
+            presentation: supportsAdaptiveSplitView ? "modal" : "card",
             headerTransparent: Platform.OS === "ios" ? true : false,
             title: "",
             contentStyle: {

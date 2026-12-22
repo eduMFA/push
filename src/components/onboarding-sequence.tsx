@@ -95,13 +95,15 @@ export function OnboardingSequence() {
   const cardColor = theme.backgroundSecondary;
   const textColor = theme.text;
   const borderColor = theme.border;
-  const { bottom, top } = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
+  const { bottom, top, left, right } = useSafeAreaInsets();
+  const { height, width: windowWidth } = useWindowDimensions();
+  const width = windowWidth - left - right;
   const usableHeight = height - top - bottom;
+  const sideBySide = usableHeight < 540 && width >= 560;
   const layoutScale = getResponsiveScale(width, usableHeight);
   const visualScale = Math.min(
     layoutScale,
-    (width - Spacing.xl * 4) / VISUAL_CONTENT_WIDTH,
+    ((sideBySide ? width / 2 : width) - Spacing.xl * 4) / VISUAL_CONTENT_WIDTH,
   );
   const colorScheme = (useColorScheme() ?? "light") as "light" | "dark";
   const steps = useMemo<OnboardingStep[]>(
@@ -400,13 +402,14 @@ export function OnboardingSequence() {
         styles.container,
         {
           backgroundColor,
-          height,
+          paddingLeft: left,
+          paddingRight: right,
           paddingBottom: bottom,
           paddingTop: top + Spacing.lg,
         },
       ]}
     >
-      <View style={styles.progressWrap}>
+      <View style={[styles.progressWrap, sideBySide && styles.wide]}>
         {steps.map((contentStep, contentStepIndex) => (
           <View
             key={contentStep.id}
@@ -439,13 +442,22 @@ export function OnboardingSequence() {
             const contentAccentColor = stepAccentColors[contentStepIndex];
 
             return (
-              <View key={contentStep.id} style={[styles.panel, { width }]}>
+              <View
+                key={contentStep.id}
+                aria-hidden={contentStepIndex !== stepIndex}
+                style={[styles.panel, { width }]}
+              >
                 <ScrollView
                   style={styles.panelScroll}
-                  contentContainerStyle={styles.panelContent}
+                  contentInsetAdjustmentBehavior="never"
+                  contentContainerStyle={[
+                    styles.panelContent,
+                    sideBySide && styles.wide,
+                    sideBySide && styles.columns,
+                  ]}
                   showsVerticalScrollIndicator={false}
                 >
-                  <View style={styles.panelBody}>
+                  <View style={[styles.panelBody, sideBySide && styles.column]}>
                     <View style={styles.heroWrap}>
                       <View
                         style={[
@@ -533,7 +545,9 @@ export function OnboardingSequence() {
                     </View>
                   </View>
 
-                  {renderStepActions(contentStepIndex)}
+                  <View style={sideBySide ? styles.column : undefined}>
+                    {renderStepActions(contentStepIndex)}
+                  </View>
                 </ScrollView>
               </View>
             );
@@ -549,8 +563,11 @@ const styles = StyleSheet.create({
     lineHeight: Typography.fontSize16 * 1.45,
     textAlign: "center",
   },
+  column: { flex: 1 },
+  columns: { alignItems: "center", flexDirection: "row", gap: Spacing.xl },
   container: {
     alignItems: "center",
+    flex: 1,
     justifyContent: "space-between",
   },
   copy: {
@@ -559,10 +576,8 @@ const styles = StyleSheet.create({
   },
   heroWrap: {
     alignItems: "center",
-    flex: 1,
+    height: 160,
     justifyContent: "center",
-    maxHeight: 160,
-    minHeight: 72,
     width: "100%",
   },
   kicker: {
@@ -576,11 +591,9 @@ const styles = StyleSheet.create({
   },
   panelBody: {
     alignItems: "center",
-    flex: 1,
+    flexGrow: 1,
     gap: Spacing.md,
     justifyContent: "center",
-    minHeight: 0,
-    width: "100%",
   },
   panelContent: {
     alignSelf: "center",
@@ -588,7 +601,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     justifyContent: "space-between",
     maxWidth: 520,
-    minHeight: 480,
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.sm,
     width: "100%",
@@ -634,4 +646,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  wide: { maxWidth: 900 },
 });
