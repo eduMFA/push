@@ -1,6 +1,6 @@
 import type { FeedbackFormProps } from "@/components/feedback-form.types";
 import { SETTINGS_LINKS } from "@/constants/settings";
-import { Spacing } from "@/constants/theme";
+import { readableContent, Spacing } from "@/constants/theme";
 import { useFeedbackForm } from "@/hooks/use-feedback-form";
 import { openExternalLink } from "@/utils/open-links";
 import ArrowDropDownSymbol from "@expo/material-symbols/arrow_drop_down.xml";
@@ -77,7 +77,7 @@ export function FeedbackForm({
   return (
     <Host
       colorScheme={colorScheme}
-      style={styles.host}
+      style={[readableContent, styles.host]}
       useViewportSizeMeasurement
     >
       <LazyColumn

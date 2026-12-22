@@ -1,7 +1,7 @@
 import { ActivityRow } from "@/components/activity-row";
 import { ThemedText } from "@/components/themed-text";
 import { getParamValue } from "@/components/token-detail/token-detail-utils";
-import { Spacing, Typography } from "@/constants/theme";
+import { readableContent, Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useActivityStore } from "@/stores/activity";
 import { useTokenStore } from "@/stores/token";
@@ -113,6 +113,7 @@ export default function TokenActivity() {
         }
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
+          readableContent,
           styles.content,
           { paddingBottom: bottom + Spacing.xl },
         ]}

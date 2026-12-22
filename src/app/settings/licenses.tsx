@@ -1,6 +1,6 @@
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Radii, Spacing, Typography } from "@/constants/theme";
+import { Radii, readableContent, Spacing, Typography } from "@/constants/theme";
 import { OPEN_SOURCE_LICENSES } from "@/generated/open-source-licenses";
 import { useTheme } from "@/hooks/use-theme";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -21,6 +21,7 @@ export default function LicensesScreen() {
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
+          readableContent,
           styles.content,
           { paddingBottom: Spacing.xl * 2 + bottom },
         ]}

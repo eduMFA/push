@@ -1,4 +1,4 @@
-import { Radii, Spacing, Typography } from "@/constants/theme";
+import { isIPad, Radii, Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { usePushRequestStore } from "@/stores/push-request";
 import { useTokenStore } from "@/stores/token";
@@ -97,6 +97,9 @@ export function PushRequestPopup({
       visible
       transparent
       animationType="none"
+      supportedOrientations={
+        isIPad ? ["portrait", "portrait-upside-down", "landscape"] : undefined
+      }
       statusBarTranslucent
       onRequestClose={handleDismiss}
     >

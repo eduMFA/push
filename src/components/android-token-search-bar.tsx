@@ -256,7 +256,9 @@ export const AndroidTokenSearchBar = forwardRef<
               </RNHostView>
             </TextField.LeadingIcon>
             <TextField.Placeholder>
-              <Text style={searchTextStyle}>{placeholder}</Text>
+              <Text maxLines={1} overflow="ellipsis" style={searchTextStyle}>
+                {placeholder}
+              </Text>
             </TextField.Placeholder>
             <TextField.TrailingIcon>
               <AnimatedVisibility

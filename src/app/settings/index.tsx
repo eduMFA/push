@@ -2,7 +2,7 @@ import { SettingsRow } from "@/components/settings-row";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { SETTINGS_LINKS } from "@/constants/settings";
-import { Radii, Spacing, Typography } from "@/constants/theme";
+import { Radii, readableContent, Spacing, Typography } from "@/constants/theme";
 import { useNotificationStatus } from "@/hooks/use-notifications";
 import { useTheme } from "@/hooks/use-theme";
 import { useSettingsStore, type ThemePreference } from "@/stores/settings";
@@ -93,6 +93,7 @@ export default function SettingsScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
+          readableContent,
           styles.content,
           { paddingBottom: Spacing.md * 2 + bottom },
         ]}

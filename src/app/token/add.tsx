@@ -6,6 +6,7 @@ import { UploadQRCodeButton } from "@/components/token-add/upload-qr-code-button
 import {
   getResponsiveScale,
   Radii,
+  readableContent,
   Spacing,
   Typography,
 } from "@/constants/theme";
@@ -21,6 +22,7 @@ import {
   AppState,
   type LayoutChangeEvent,
   Platform,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -44,7 +46,8 @@ export default function AddToken() {
     width,
   });
   const layoutScale = getResponsiveScale(contentSize.width, contentSize.height);
-  const uploadButtonSize = layoutScale < 0.95 ? "compact" : "expanded";
+  const uploadButtonSize =
+    layoutScale < 0.95 || contentSize.width >= 600 ? "compact" : "expanded";
   const contentGap = Spacing.lg + Spacing.sm * layoutScale;
   const contentTopPadding =
     Platform.OS === "ios" ? 56 + Spacing.md : Spacing.md;
@@ -109,8 +112,11 @@ export default function AddToken() {
 
   const content = (
     <SafeAreaView edges={["bottom", "left", "right"]} style={styles.safeArea}>
-      <View
-        style={[
+      <ScrollView
+        alwaysBounceVertical={false}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={[
+          readableContent,
           styles.container,
           {
             gap: contentGap,
@@ -148,7 +154,7 @@ export default function AddToken() {
             style={[styles.splitterLine, { backgroundColor: borderColor }]}
           />
           <ThemedText
-            style={{ color: borderColor }}
+            themeColor="textSecondary"
             fontSize={Typography.fontSize16 * layoutScale}
             fontWeight="bold"
             maxFontSizeMultiplier={1.15}
@@ -163,7 +169,7 @@ export default function AddToken() {
           onQRCodeScanned={handleQRCodeScanned}
           size={uploadButtonSize}
         />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 
@@ -189,7 +195,7 @@ export default function AddToken() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingBottom: Spacing.lg,
     paddingHorizontal: Spacing.xl,
   },
@@ -199,7 +205,7 @@ const styles = StyleSheet.create({
   scanner: {
     borderRadius: Radii.xl,
     flex: 1,
-    minHeight: 200,
+    minHeight: 248,
     overflow: "hidden",
     width: "100%",
   },

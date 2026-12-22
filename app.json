@@ -10,7 +10,7 @@
     "scheme": "edumfa-push",
     "ios": {
       "icon": "./assets/app-icons/edumfa.icon",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "io.edumfa.push",
       "userInterfaceStyle": "automatic",
       "config": {

@@ -9,7 +9,7 @@ import type {
   TokenActionsMenuAnchor,
 } from "@/types/token-actions";
 import { BlurTargetView, BlurView } from "expo-blur";
-import { Link } from "expo-router";
+import { Color, Link } from "expo-router";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
@@ -56,6 +56,8 @@ const timingConfig = {
 } as const;
 
 type TokenListItemProps = {
+  selected?: boolean;
+  onSelect?: (id: string) => void;
   actions: TokenAction[];
   isRolloutFinished: boolean;
   token: PushToken;
@@ -63,10 +65,13 @@ type TokenListItemProps = {
 
 export const TokenListItem = memo(function TokenListItem({
   actions,
+  selected,
+  onSelect,
   isRolloutFinished,
   token,
 }: TokenListItemProps) {
   const { t } = useLingui();
+  const theme = useTheme();
   const pollOnly = useTokenPollOnly(token);
   const [actionsMenuAnchor, setActionsMenuAnchor] =
     useState<TokenActionsMenuAnchor | null>(null);
@@ -101,6 +106,12 @@ export const TokenListItem = memo(function TokenListItem({
     <>
       <Link
         push
+        onPress={(event) => {
+          if (onSelect) {
+            event.preventDefault();
+            onSelect(token.id);
+          }
+        }}
         href={{
           pathname: "/token/[tokenId]",
           params: { tokenId: token.id },
@@ -121,9 +132,22 @@ export const TokenListItem = memo(function TokenListItem({
             disabled={!isRolloutFinished}
             onLayout={updateActionsMenuAnchor}
             onLongPress={Platform.OS === "android" ? openActionsMenu : () => {}}
-            style={styles.tokenCard}
+            accessibilityState={{ selected }}
+            style={
+              selected && Platform.OS === "ios"
+                ? {
+                    ...styles.tokenCard,
+                    ...styles.selectedCard,
+                    outlineColor: theme.branding,
+                  }
+                : styles.tokenCard
+            }
           >
-            <TokenListItemContent token={token} pollOnly={pollOnly} />
+            <TokenListItemContent
+              token={token}
+              pollOnly={pollOnly}
+              selected={selected}
+            />
           </Pressable>
         </Link.Trigger>
         {Platform.OS === "ios" ? (
@@ -157,7 +181,9 @@ export const TokenListItem = memo(function TokenListItem({
 const TokenListItemContent = memo(function TokenListItemContent({
   token,
   pollOnly,
+  selected,
 }: {
+  selected?: boolean;
   token: PushToken;
   pollOnly: boolean;
 }) {
@@ -165,7 +191,10 @@ const TokenListItemContent = memo(function TokenListItemContent({
   const theme = useTheme();
   const colorScheme = useColorScheme();
   const blurTargetRef = useRef<ViewInstance | null>(null);
-  const backgroundColor = theme.backgroundSecondary;
+  const backgroundColor =
+    selected && Platform.OS === "android"
+      ? (Color.android.dynamic?.primaryContainer ?? theme.fill)
+      : theme.backgroundSecondary;
   const successBarColor = theme.successBar;
   const errorBarColor = theme.errorBar;
 
@@ -329,6 +358,7 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.xs,
     width: 18,
   },
+  selectedCard: { outlineWidth: 2 },
   titleRow: {
     alignItems: "center",
     flexDirection: "row",

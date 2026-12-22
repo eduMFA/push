@@ -1,5 +1,5 @@
 import { ThemedText } from "@/components/themed-text";
-import { Spacing, Typography } from "@/constants/theme";
+import { readableContent, Spacing, Typography } from "@/constants/theme";
 import { OPEN_SOURCE_LICENSES } from "@/generated/open-source-licenses";
 import { openWebLink } from "@/utils/open-links";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -19,6 +19,7 @@ export default function LicenseScreen() {
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[
+            readableContent,
             styles.content,
             { paddingBottom: Spacing.xl * 2 + bottom },
           ]}
@@ -40,6 +41,7 @@ export default function LicenseScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
+          readableContent,
           styles.content,
           { paddingBottom: Spacing.xl * 2 + bottom },
         ]}

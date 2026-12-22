@@ -4,6 +4,7 @@ import {
   getParamValue,
   getRolloutFailureDetails,
   getRolloutStateLabel,
+  getSelectedToken,
   prettifyRefreshError,
 } from "@/components/token-detail/token-detail-utils";
 import {
@@ -146,4 +147,27 @@ test("preserves plain text server response", () => {
       messages,
     ),
   ).toEqual({ message: messages.defaultMessage, serverMessage: "unavailable" });
+});
+
+test("selects only finished tokens and falls back after deletion", () => {
+  const enrolled = { ...token, id: "enrolled", rolloutState: State.Completed };
+  const failed = {
+    ...token,
+    id: "failed",
+    rolloutState: State.ParsingResponseFailed,
+  };
+  expect(getSelectedToken([])).toBeUndefined();
+  expect(getSelectedToken([token], token.id)).toBeUndefined();
+  expect(getSelectedToken([token, enrolled])).toBe(enrolled);
+  expect(getSelectedToken([enrolled, failed], failed.id)).toBe(failed);
+  expect(getSelectedToken([token, enrolled], failed.id)).toBe(enrolled);
+});
+
+test("compact token navigation shows only an explicit, available selection", () => {
+  const enrolled = { ...token, id: "enrolled", rolloutState: State.Completed };
+  const tokens = [token, enrolled];
+  expect(getSelectedToken(tokens, undefined, "compact")).toBeUndefined();
+  expect(getSelectedToken(tokens, token.id, "compact")).toBeUndefined();
+  expect(getSelectedToken(tokens, enrolled.id, "compact")).toBe(enrolled);
+  expect(getSelectedToken(tokens, "deleted", "compact")).toBeUndefined();
 });
