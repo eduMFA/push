@@ -15,6 +15,8 @@
     "i18n:check": "bun run i18n:extract && bun run i18n:compile && git diff --exit-code -- src/locales",
     "licenses:check": "bun run licenses:generate && git diff --exit-code -- src/generated/open-source-licenses.ts",
     "licenses:generate": "bun scripts/generate-open-source-licenses.mjs",
+    "store:check": "bun assets/feature-mockups/render.ts --check",
+    "store:export": "bun assets/feature-mockups/render.ts --export",
     "test": "jest",
     "lint": "expo lint",
     "clean-ios": "watchman watch-del-all && rm -fr $TMPDIR/haste-map-* && rm -rf $TMPDIR/metro-cache && bunx expo prebuild --clean && bunx expo run:ios --device --no-build-cache",

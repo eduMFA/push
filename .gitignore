@@ -50,3 +50,8 @@ yarn-error.*
 .agents/skills/expo-app-intents
 .claude/skills/expo-app-intents
 # @generated expo skills end
+
+# Local store captures and isolated export batches
+/store-screenshots/*
+!/store-screenshots/README.md
+/store-exports/

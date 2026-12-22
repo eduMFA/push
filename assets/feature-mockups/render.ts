@@ -1,46 +1,60 @@
 /// <reference types="node" />
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  accessSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { argv, env } from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { dimensions, readCaptures } from "./captures";
+
+import { tabletSize, type TabletDevice } from "./tablets";
+
 const root = fileURLToPath(new URL(".", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "edumfa-mockups-"));
+const pixelSkin = join(
+  env.ANDROID_HOME ??
+    env.ANDROID_SDK_ROOT ??
+    join(homedir(), "Library/Android/sdk"),
+  "skins/pixel_8",
+);
+const appleBezel = join(root, "app-store/iphone-captures/device-hub-bezel.png");
 const brand = "#246FEE";
 const ink = "#161D2C";
 
 const features = [
   {
     name: "review-sign-ins",
-    title: ["Review", "sign-ins"],
-    description: ["See who’s asking, then approve or deny."],
+    title: ["Approve or deny", "each sign-in"],
     background: "#0A1B3C",
     glow: "#1649A3",
     accent: "#ADCEFF",
   },
   {
     name: "pair-a-token",
-    title: ["Pair with", "a QR code"],
-    description: ["Scan a code or upload it from your device."],
+    title: ["Scan a code", "to get started"],
     background: "#0A2936",
     glow: "#0B5E6D",
     accent: "#8FE8E2",
   },
   {
     name: "manage-tokens",
-    title: ["All your tokens,", "one place"],
-    description: ["Find the right token for work, school, or campus."],
+    title: ["Your tokens,", "one place"],
     background: "#201947",
     glow: "#463585",
     accent: "#CCBBFF",
   },
   {
     name: "view-activity",
-    title: ["See your", "token activity"],
-    description: ["Look back at approvals, denials, and enrollment."],
+    title: ["See your", "sign-in history"],
     background: "#101D3B",
     glow: "#314E80",
     accent: "#AFCFFF",
@@ -189,20 +203,51 @@ function orbit(x: number, y: number, rings: number[], stroke: string) {
     .join("");
 }
 
-function poster(feature: Feature) {
+function poster(feature: Feature, width: number, height: number) {
+  const scale = width / 540;
+  const baseline = height > width * 2 ? 72 : 54;
+  const y = height / scale;
   return [
-    `<defs>${gradient("backdrop", 300, 960, feature.background, feature.glow)}</defs>`,
-    rect(0, 0, 540, 960, "url(#backdrop)"),
-    orbit(270, 697, [224, 252, 280, 308, 336, 364, 392, 420], "#FFFFFF25"),
-    circle(45, 547, 4, feature.accent),
-    circle(495, 499, 5, feature.accent),
-    circle(472, 781, 3, "#FFFFFF"),
-    circle(61, 805, 2.5, "#FFFFFF"),
-    icon("shield", 42, 41, 22, feature.accent),
-    label(73, 58, "eduMFA Push", 17, "#FFFFFF", "SemiBold"),
-    label(42, 132, feature.title[0], 53, "#FFFFFF", "Bold"),
-    label(42, 183, feature.title[1], 53, feature.accent, "Bold"),
-    label(45, 224, feature.description[0], 17, "#EFF5FF"),
+    `<defs>${gradient("surface", 0, height, feature.background, feature.glow)}</defs>`,
+    rect(0, 0, width, height, "url(#surface)"),
+    move(
+      0,
+      0,
+      [
+        // Two sweeping bands cross behind the device, with the top kept clear for copy.
+        path(`M0 400 Q320 385 540 225 V${y} H0Z`, "none", 0, "#FFFFFF0D"),
+        path(`M0 520 Q320 430 540 290 V${y} H0Z`, "none", 0, "#FFFFFF10"),
+        path("M0 455 Q300 416 540 258", feature.accent + "55", 1),
+        label(
+          270,
+          baseline,
+          "eduMFA Push",
+          18,
+          feature.accent,
+          "SemiBold",
+          "middle",
+        ),
+        label(
+          270,
+          baseline + 64,
+          feature.title[0],
+          51,
+          "#FFFFFF",
+          "Bold",
+          "middle",
+        ),
+        label(
+          270,
+          baseline + 119,
+          feature.title[1],
+          51,
+          feature.accent,
+          "Bold",
+          "middle",
+        ),
+      ].join(""),
+      scale,
+    ),
   ].join("");
 }
 
@@ -340,14 +385,13 @@ function renderPlayFeatureGraphic(play: string) {
     [
       `<defs>${gradient("feature", 1024, 500, "#171331", "#493781")}</defs>`,
       rect(0, 0, 1024, 500, "url(#feature)"),
-      path(
-        "M431 381 816 0 M466 435 902 0 M491 500 991 0 M581 500 1024 57 M670 500 1024 145",
-        "#C9B6FC30",
-        1.5,
-      ),
-      label(89, 221, "Two-step", 68, "#FFFFFF", "Bold"),
-      label(89, 299, "sign-in", 68, "#D7C6FF", "Bold"),
-      label(94, 355, "Confirm from your phone.", 23, "#EEE7FF"),
+      path("M0 438Q600 530 1024 42V500H0Z", "none", 0, "#FFFFFF0D"),
+      path("M0 472Q640 560 1024 122V500H0Z", "none", 0, "#FFFFFF10"),
+      path("M0 456Q620 545 1024 82", "#D7C6FF55", 2),
+      label(88, 125, "eduMFA Push", 24, "#D7C6FF", "SemiBold"),
+      label(83, 215, "Two-step", 72, "#FFFFFF", "Bold"),
+      label(83, 292, "sign-in", 72, "#D7C6FF", "Bold"),
+      label(88, 353, "Confirm from your phone.", 24, "#F3EFFC"),
       twoStepArtwork(),
     ].join(""),
   );
@@ -364,17 +408,21 @@ function magick(args: string[]) {
 }
 
 function renderAndroidPhone(feature: Feature, output: string, screen: string) {
-  const sdk = env.ANDROID_HOME ?? join(homedir(), "Library/Android/sdk");
-  const skin = join(sdk, "skins/pixel_8");
   const bezel = join(temp, "phone.png");
   const backdrop = join(temp, "poster.png");
   magick([
-    join(skin, "back.webp"),
+    join(pixelSkin, "back.webp"),
     "(",
     screen,
     "-resize",
-    "1080x2400!",
-    join(skin, "mask.webp"),
+    "1080x2400^",
+    "-gravity",
+    "center",
+    "-extent",
+    "1080x2400",
+    "-gravity",
+    "NorthWest",
+    join(pixelSkin, "mask.webp"),
     "-compose",
     "Over",
     "-composite",
@@ -385,15 +433,15 @@ function renderAndroidPhone(feature: Feature, output: string, screen: string) {
     "Over",
     "-composite",
     "-resize",
-    "612x",
+    "674x",
     bezel,
   ]);
-  render(backdrop, 1080, 1920, 540, 960, poster(feature));
+  render(backdrop, 1080, 1920, 540, 960, poster(feature, 540, 960));
   magick([
     backdrop,
     bezel,
     "-geometry",
-    "+234+550",
+    "+203+428",
     "-compose",
     "Over",
     "-composite",
@@ -402,41 +450,15 @@ function renderAndroidPhone(feature: Feature, output: string, screen: string) {
   ]);
 }
 
-const appStoreHeadlines = {
-  "review-sign-ins": ["Approve or deny", "each sign-in"],
-  "pair-a-token": ["Scan a code", "to get started"],
-  "manage-tokens": ["Find the right", "token fast"],
-  "view-activity": ["Look back at", "past sign-ins"],
-} satisfies Record<Feature["name"], [string, string]>;
-
 function renderIPhone(feature: Feature, output: string, screen: string) {
-  const [headline, emphasis] = appStoreHeadlines[feature.name];
   const backdrop = join(temp, "iphone-backdrop.png");
   const croppedScreen = join(temp, "iphone-screen.png");
   const mask = join(temp, "iphone-mask.png");
-  const bezel = join(root, "app-store/iphone-captures/device-hub-bezel.png");
-  render(
-    backdrop,
-    1206,
-    2622,
-    603,
-    1311,
-    [
-      `<defs>${gradient("apple", 360, 1311, feature.background, feature.glow)}</defs>`,
-      rect(0, 0, 603, 1311, "url(#apple)"),
-      // Broad bands frame the phone without competing with its screen.
-      circle(302, 984, 688, "#FFFFFF0D"),
-      circle(302, 984, 602, "#FFFFFF12"),
-      circle(302, 984, 510, "#FFFFFF18"),
-      label(301.5, 65, "eduMFA Push", 21, feature.accent, "SemiBold", "middle"),
-      label(301.5, 151, headline, 60, "#FFFFFF", "Bold", "middle"),
-      label(301.5, 218, emphasis, 60, feature.accent, "Bold", "middle"),
-    ].join(""),
-  );
+  render(backdrop, 1320, 2868, 660, 1434, poster(feature, 660, 1434));
   // Device Hub source coordinates: 324 × 648 bezel with a 283 × 615 opening.
-  const scale = 3;
-  const screenWidth = 283 * scale;
-  const screenHeight = 615 * scale;
+  const scale = 1070 / 324;
+  const screenWidth = Math.round(283 * scale);
+  const screenHeight = Math.round(615 * scale);
   render(
     mask,
     screenWidth,
@@ -449,7 +471,13 @@ function renderIPhone(feature: Feature, output: string, screen: string) {
   magick([
     screen,
     "-resize",
-    `${screenWidth}x${screenHeight}!`,
+    `${screenWidth}x${screenHeight}^`,
+    "-gravity",
+    "center",
+    "-extent",
+    `${screenWidth}x${screenHeight}`,
+    "-gravity",
+    "NorthWest",
     mask,
     "-alpha",
     "set",
@@ -461,18 +489,18 @@ function renderIPhone(feature: Feature, output: string, screen: string) {
   magick([
     backdrop,
     "(",
-    bezel,
+    appleBezel,
     "-resize",
-    `${324 * scale}x${648 * scale}!`,
+    "1070x2140!",
     croppedScreen,
     "-geometry",
-    `+${21 * scale}+${17 * scale}`,
+    "+69+56",
     "-compose",
     "Over",
     "-composite",
     ")",
     "-geometry",
-    "+117+566",
+    "+125+616",
     "-compose",
     "Over",
     "-composite",
@@ -667,7 +695,104 @@ function render(
   ]);
 }
 
-try {
+function verifyOutput(file: string, width: number, height: number) {
+  const size = dimensions(file);
+  if (size.width !== width || size.height !== height)
+    throw new Error("Unexpected output dimensions: " + file);
+  if (statSync(file).size > 8_000_000)
+    throw new Error("Output exceeds 8 MB: " + file);
+}
+
+function renderTablet(
+  device: TabletDevice,
+  feature: Feature,
+  source: string,
+  output: string,
+) {
+  const original = dimensions(source);
+  const { width, height } = tabletSize(device, original.width, original.height);
+  const size = width + "x" + height;
+  const args = [source, "-colorspace", "sRGB"];
+  if (width !== original.width || height !== original.height) {
+    // Keep wider tablet layouts intact. Only the unused margins show the background.
+    args.unshift(
+      "-size",
+      size,
+      "gradient:" + feature.background + "-" + feature.glow,
+      "(",
+    );
+    args.push(
+      "-resize",
+      size,
+      ")",
+      "-gravity",
+      "center",
+      "-compose",
+      "Over",
+      "-composite",
+    );
+  }
+  magick([...args, "-strip", "PNG24:" + output]);
+  verifyOutput(output, width, height);
+}
+
+function storeBatch(input: string, checkOnly: boolean) {
+  const captures = readCaptures(
+    input,
+    features.map((feature) => feature.name),
+  );
+  if (captures.hasPhones) {
+    for (const file of [
+      appleBezel,
+      join(pixelSkin, "mask.webp"),
+      join(pixelSkin, "back.webp"),
+    ])
+      accessSync(file);
+  }
+  if (checkOnly) {
+    console.log("Store inputs ready. No images rendered.");
+    return;
+  }
+  const parent = resolve(root, "../../store-exports");
+  mkdirSync(parent, { recursive: true });
+  const batch = mkdtempSync(join(parent, "batch-"));
+  const apple = join(batch, "app-store");
+  const play = join(batch, "play-store");
+  if (captures.hasPhones) {
+    mkdirSync(apple);
+    mkdirSync(play);
+    features.forEach((feature, index) => {
+      const filename = `0${index + 1}-${feature.name}.png`;
+      const ios = join(apple, filename);
+      const android = join(play, filename);
+      renderIPhone(feature, ios, captures.get("ios/" + feature.name));
+      verifyOutput(ios, 1320, 2868);
+      renderAndroidPhone(
+        feature,
+        android,
+        captures.get("android/" + feature.name),
+      );
+      verifyOutput(android, 1080, 1920);
+    });
+    renderPlayFeatureGraphic(play);
+    verifyOutput(join(play, "feature-graphic.png"), 1024, 500);
+  }
+  for (const device of captures.tablets) {
+    const folder = join(device === "ipad" ? apple : play, device);
+    mkdirSync(folder, { recursive: true });
+    features.forEach((feature, index) => {
+      const source = captures.get(device + "/" + feature.name);
+      const output = join(
+        folder,
+        "0" + (index + 1) + "-" + feature.name + ".png",
+      );
+      renderTablet(device, feature, source, output);
+    });
+  }
+  console.log("Verified store exports:", batch);
+}
+
+function main() {
   const fonts = join(root, "../../node_modules/@expo-google-fonts/inter");
   writeFileSync(
     join(temp, "type.xml"),
@@ -676,13 +801,25 @@ try {
       ["SemiBold", "600SemiBold"],
       ["Bold", "700Bold"],
     ]
-      .map(
-        ([name, file]) =>
-          `<type name="Inter${name}" fullname="Inter ${name}" family="Inter${name}" style="normal" stretch="normal" weight="400" glyphs="${escape(join(fonts, file, `Inter_${file}.ttf`))}"/>`,
-      )
+      .map(([name, file]) => {
+        const font = join(fonts, file, `Inter_${file}.ttf`);
+        accessSync(font);
+        return `<type name="Inter${name}" fullname="Inter ${name}" family="Inter${name}" style="normal" stretch="normal" weight="400" glyphs="${escape(font)}"/>`;
+      })
       .join("")}</typemap>`,
   );
 
+  const [mode, input, ...extra] = argv.slice(2);
+  if (mode === "--check" || mode === "--export") {
+    if (extra.length || input?.startsWith("--"))
+      throw new Error("Expected one screenshot directory");
+    return storeBatch(
+      input ?? resolve(root, "../../store-screenshots"),
+      mode === "--check",
+    );
+  }
+  if (mode && !["--store-art", "--app-store"].includes(mode))
+    throw new Error("Unknown option: " + mode);
   const store = join(root, "play-store");
   const app = join(root, "in-app");
   const apple = join(root, "app-store");
@@ -722,6 +859,10 @@ try {
     appleConcepts.forEach((concept) => renderAppleConcept(concepts, concept));
   }
   if (!appStoreOnly) renderPlayFeatureGraphic(store);
+}
+
+try {
+  main();
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
