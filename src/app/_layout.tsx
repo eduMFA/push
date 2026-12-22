@@ -2,7 +2,6 @@ import { NotificationHandler } from "@/components/notification-handler";
 import { OnboardingSequence } from "@/components/onboarding-sequence";
 import { ThemedText } from "@/components/themed-text";
 import {
-  isAndroidTablet,
   supportsAdaptiveSplitView,
   Typography,
   useInterFonts,
@@ -204,7 +203,6 @@ function RootLayoutContent() {
         screenOptions={
           process.env.EXPO_OS === "android"
             ? {
-                orientation: isAndroidTablet ? "default" : undefined,
                 contentStyle: { backgroundColor: theme.background },
                 headerStyle: { backgroundColor: theme.background },
               }

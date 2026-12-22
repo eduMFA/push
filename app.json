@@ -21,12 +21,6 @@
         "com.apple.developer.usernotifications.time-sensitive": true
       },
       "infoPlist": {
-        "UISupportedInterfaceOrientations": [
-          "UIInterfaceOrientationPortrait",
-          "UIInterfaceOrientationPortraitUpsideDown",
-          "UIInterfaceOrientationLandscapeLeft",
-          "UIInterfaceOrientationLandscapeRight"
-        ],
         "UIBackgroundModes": ["remote-notification", "fetch"]
       },
       "googleServicesFile": "./GoogleService-Info.plist"
@@ -50,6 +44,7 @@
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
       "./plugins/with-firebase-scene-support",
+      "./plugins/with-device-orientation",
       [
         "@sentry/react-native/expo",
         {
