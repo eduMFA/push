@@ -1,12 +1,7 @@
 import { NotificationHandler } from "@/components/notification-handler";
 import { OnboardingSequence } from "@/components/onboarding-sequence";
 import { ThemedText } from "@/components/themed-text";
-import {
-  isAndroidTablet,
-  isIPad,
-  Typography,
-  useInterFonts,
-} from "@/constants/theme";
+import { isIPad, Typography, useInterFonts } from "@/constants/theme";
 import { useChallengePolling } from "@/hooks/use-challenge-polling";
 import { useHandleTokenUri } from "@/hooks/use-handle-token-uri";
 import { useTheme } from "@/hooks/use-theme";
@@ -204,7 +199,6 @@ function RootLayoutContent() {
         screenOptions={
           process.env.EXPO_OS === "android"
             ? {
-                orientation: isAndroidTablet ? "default" : undefined,
                 contentStyle: { backgroundColor: theme.background },
                 headerStyle: { backgroundColor: theme.background },
               }

@@ -44,6 +44,7 @@
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
       "./plugins/with-firebase-scene-support",
+      "./plugins/with-device-orientation",
       [
         "@sentry/react-native/expo",
         {
