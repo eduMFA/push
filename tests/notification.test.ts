@@ -94,6 +94,7 @@ function notificationResponse(
           subtitle: null,
           body: "Sign in?",
           data,
+          image: null,
           sound: null,
           categoryIdentifier: null,
           threadIdentifier: null,
