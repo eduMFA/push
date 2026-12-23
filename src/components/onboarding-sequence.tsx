@@ -29,6 +29,7 @@ import {
   AppState,
   BackHandler,
   PanResponder,
+  ScrollView,
   StyleSheet,
   Text,
   useColorScheme,
@@ -439,7 +440,11 @@ export function OnboardingSequence() {
 
             return (
               <View key={contentStep.id} style={[styles.panel, { width }]}>
-                <View style={styles.panelContent}>
+                <ScrollView
+                  style={styles.panelScroll}
+                  contentContainerStyle={styles.panelContent}
+                  showsVerticalScrollIndicator={false}
+                >
                   <View style={styles.panelBody}>
                     <View style={styles.heroWrap}>
                       <View
@@ -529,7 +534,7 @@ export function OnboardingSequence() {
                   </View>
 
                   {renderStepActions(contentStepIndex)}
-                </View>
+                </ScrollView>
               </View>
             );
           })}
@@ -579,12 +584,16 @@ const styles = StyleSheet.create({
   },
   panelContent: {
     alignSelf: "center",
-    flex: 1,
+    flexGrow: 1,
     gap: Spacing.md,
     justifyContent: "space-between",
     maxWidth: 520,
+    minHeight: 480,
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.sm,
+    width: "100%",
+  },
+  panelScroll: {
     width: "100%",
   },
   progressSegment: {
@@ -596,6 +605,7 @@ const styles = StyleSheet.create({
   progressWrap: {
     flexDirection: "row",
     gap: Spacing.sm,
+    maxWidth: 520,
     paddingHorizontal: Spacing.xl,
     width: "100%",
   },

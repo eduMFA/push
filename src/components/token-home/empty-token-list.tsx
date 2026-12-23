@@ -7,13 +7,15 @@ import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { SymbolView } from "expo-symbols";
-import { Platform, StyleSheet, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 
 export function EmptyTokenList({
   dismissKeyboard,
+  showAddButton,
   onAddToken,
 }: {
   dismissKeyboard: () => void;
+  showAddButton: boolean;
   onAddToken: () => void;
 }) {
   const { width } = useWindowDimensions();
@@ -21,7 +23,11 @@ export function EmptyTokenList({
   const buttonWidth = Math.min(320, width - Spacing.xl * 2);
 
   return (
-    <ThemedView onTouchStart={dismissKeyboard} style={styles.noTokenContainer}>
+    <ScrollView
+      alwaysBounceVertical={false}
+      onTouchStart={dismissKeyboard}
+      contentContainerStyle={styles.noTokenContainer}
+    >
       <ThemedView type="backgroundSecondary" style={styles.noTokenIcon}>
         <SymbolView
           name={{ ios: "lock.shield", android: "shield_lock" }}
@@ -47,7 +53,7 @@ export function EmptyTokenList({
           this device.
         </Trans>
       </ThemedText>
-      {Platform.OS === "ios" && (
+      {showAddButton && (
         <Host
           matchContents={{ vertical: true }}
           style={[styles.noTokenButton, { width: buttonWidth }]}
@@ -77,7 +83,7 @@ export function EmptyTokenList({
           </Button>
         </Host>
       )}
-    </ThemedView>
+    </ScrollView>
   );
 }
 
@@ -87,9 +93,9 @@ const styles = StyleSheet.create({
   },
   noTokenContainer: {
     alignItems: "center",
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: Spacing.xl,
+    padding: Spacing.xl,
   },
   noTokenDescription: {
     lineHeight: Typography.fontSize16 * 1.4,

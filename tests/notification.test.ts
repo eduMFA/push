@@ -93,6 +93,7 @@ function notificationResponse(
           title: "Login",
           subtitle: null,
           body: "Sign in?",
+          image: null,
           data,
           image: null,
           sound: null,

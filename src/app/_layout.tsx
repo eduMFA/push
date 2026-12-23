@@ -1,7 +1,7 @@
 import { NotificationHandler } from "@/components/notification-handler";
 import { OnboardingSequence } from "@/components/onboarding-sequence";
 import { ThemedText } from "@/components/themed-text";
-import { Typography, useInterFonts } from "@/constants/theme";
+import { isIPad, Typography, useInterFonts } from "@/constants/theme";
 import { useChallengePolling } from "@/hooks/use-challenge-polling";
 import { useHandleTokenUri } from "@/hooks/use-handle-token-uri";
 import { useTheme } from "@/hooks/use-theme";
@@ -17,7 +17,6 @@ import { withSentryRoot } from "@/utils/sentry";
 import { isTokenEnrollmentUri } from "@/utils/token";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { osName } from "expo-device";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Linking from "expo-linking";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
@@ -241,7 +240,7 @@ function RootLayoutContent() {
             title: "",
             presentation:
               Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && osName !== "iPadOS"
+                ? isLiquidGlassAvailable() && !isIPad
                   ? "formSheet"
                   : "modal"
                 : "modal",
@@ -275,7 +274,7 @@ function RootLayoutContent() {
             title: "",
             presentation:
               Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && osName !== "iPadOS"
+                ? isLiquidGlassAvailable() && !isIPad
                   ? "formSheet"
                   : "modal"
                 : "modal",
@@ -297,6 +296,7 @@ function RootLayoutContent() {
         <Stack.Screen
           name="token/[tokenId]"
           options={{
+            presentation: isIPad ? "modal" : "card",
             headerTransparent: Platform.OS === "ios" ? true : false,
             title: "",
             contentStyle: {

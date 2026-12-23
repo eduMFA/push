@@ -4,7 +4,7 @@ import {
 } from "@/components/token-detail/token-detail-utils";
 import { TokenEditContent } from "@/components/token-detail/token-edit-content";
 import { TokenOverviewContent } from "@/components/token-detail/token-overview-content";
-import { Spacing } from "@/constants/theme";
+import { readableContent, Spacing } from "@/constants/theme";
 import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmation";
 import { useTheme } from "@/hooks/use-theme";
 import { useToken } from "@/hooks/use-token";
@@ -44,6 +44,7 @@ function TokenScrollView({
       key={animationKey}
       automaticallyAdjustContentInsets
       contentContainerStyle={[
+        readableContent,
         styles.content,
         {
           paddingBottom: Spacing.xl + contentBottomInset,
@@ -89,7 +90,8 @@ export default function TokenDetails() {
   });
   const [editableFields, setEditableFields] =
     useState<Partial<EditableTokenFields> | null>(null);
-  const shouldOpenEditing = getParamValue(params.edit) === "1";
+  const edit = getParamValue(params.edit);
+  const shouldOpenEditing = edit === "1" || edit === "split";
   const activeEditableFields = useMemo(
     () =>
       token && (editableFields || shouldOpenEditing)
@@ -114,9 +116,13 @@ export default function TokenDetails() {
   }, [setEditableFields, token]);
 
   const cancelEditing = useCallback(() => {
+    if (edit === "split") {
+      router.back();
+      return;
+    }
     setEditableFields(null);
     router.setParams({ edit: undefined });
-  }, [router, setEditableFields]);
+  }, [edit, router]);
 
   const saveEditing = useCallback(() => {
     if (!token || !activeEditableFields) {
@@ -160,7 +166,7 @@ export default function TokenDetails() {
     <>
       <Stack.Screen options={{ title: isEditing ? t`Edit token` : "" }} />
       <Stack.Header
-        hidden={Platform.OS === "android"}
+        hidden={Platform.OS === "android" && edit !== "split"}
         blurEffect={
           isLiquidGlassAvailable()
             ? undefined

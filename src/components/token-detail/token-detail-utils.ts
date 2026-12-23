@@ -26,6 +26,20 @@ export function getParamValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+export function getSelectedToken(
+  tokens: PushToken[],
+  selectedId?: string,
+  layout: "split" | "compact" = "split",
+): PushToken | undefined {
+  let first: PushToken | undefined;
+  for (const token of tokens) {
+    if (!PushTokenRolloutState.isFinished(token.rolloutState)) continue;
+    if (token.id === selectedId) return token;
+    first ??= token;
+  }
+  return layout === "split" ? first : undefined;
+}
+
 export function getEditableTokenFields(token: PushToken): EditableTokenFields {
   return {
     label: token.label,

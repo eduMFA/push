@@ -7,19 +7,20 @@ import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { Inter_600SemiBold_Italic } from "@expo-google-fonts/inter/600SemiBold_Italic";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { Inter_700Bold_Italic } from "@expo-google-fonts/inter/700Bold_Italic";
-import * as Device from "expo-device";
+import { deviceType, DeviceType } from "expo-device";
 import { Color } from "expo-router";
 import { ColorValue, Platform } from "react-native";
 
-const SPACE_SCALE = 1.33;
-const FONT_SCALE = 1.2;
 export const BRAND_COLOR = "#246FEE";
 
-const isIpad = Device.osName === "iPadOS";
-export const spaceScale = (value: number) =>
-  isIpad ? Math.round(value * SPACE_SCALE) : value;
-const fontScale = (size: number) =>
-  isIpad ? Math.round(size * FONT_SCALE) : size;
+export const isAndroidTablet =
+  Platform.OS === "android" && deviceType === DeviceType.TABLET;
+export const isIPad = Platform.OS === "ios" && Platform.isPad;
+
+export const readableContent =
+  isIPad || Platform.OS === "android"
+    ? ({ alignSelf: "center", maxWidth: 720, width: "100%" } as const)
+    : undefined;
 
 export function useInterFonts() {
   return useFonts({
@@ -202,26 +203,26 @@ export const Fonts = Platform.select({
 });
 
 export const Spacing = {
-  xxs: spaceScale(2),
-  xs: spaceScale(4),
-  sm: spaceScale(8),
-  md: spaceScale(12),
-  lg: spaceScale(16),
-  xl: spaceScale(24),
+  xxs: 2,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
 } as const;
 
 export const Typography = {
-  fontSize10: fontScale(10),
-  fontSize12: fontScale(12),
-  fontSize14: fontScale(14),
-  fontSize16: fontScale(16),
-  fontSize18: fontScale(18),
-  fontSize20: fontScale(20),
-  fontSize24: fontScale(24),
-  fontSize28: fontScale(28),
-  fontSize32: fontScale(32),
-  fontSize34: fontScale(34),
-  fontSize42: fontScale(42),
+  fontSize10: 10,
+  fontSize12: 12,
+  fontSize14: 14,
+  fontSize16: 16,
+  fontSize18: 18,
+  fontSize20: 20,
+  fontSize24: 24,
+  fontSize28: 28,
+  fontSize32: 32,
+  fontSize34: 34,
+  fontSize42: 42,
   fontFamilyLight: "Inter_300Light",
   fontFamilyLightItalic: "Inter_300Light_Italic",
   fontFamily: "Inter_500Medium",

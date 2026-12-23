@@ -3,11 +3,19 @@ import {
   AndroidTokenSearchBar,
   type AndroidTokenSearchBarHandle,
 } from "@/components/android-token-search-bar";
+import { getSelectedToken } from "@/components/token-detail/token-detail-utils";
+import { AndroidTokenPane } from "@/components/token-home/android-token-pane";
 import { EmptyTokenList } from "@/components/token-home/empty-token-list";
 import { EmptyTokenSearch } from "@/components/token-home/empty-token-search";
 import { NotificationNotice } from "@/components/token-home/notification-notice";
+import { TokenSplitView } from "@/components/token-home/token-split-view";
 import { TokenListItem } from "@/components/token-list-item";
-import { Spacing } from "@/constants/theme";
+import {
+  isAndroidTablet,
+  isIPad,
+  readableContent,
+  Spacing,
+} from "@/constants/theme";
 import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmation";
 import { useDevMenu } from "@/hooks/use-dev-menu";
 import { useTheme } from "@/hooks/use-theme";
@@ -29,6 +37,7 @@ import {
   Text,
 } from "@expo/ui/jetpack-compose";
 import { imePadding, padding } from "@expo/ui/jetpack-compose/modifiers";
+import type { NavigationSplitViewColumn } from "@expo/ui/swift-ui";
 import { useLingui } from "@lingui/react/macro";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import {
@@ -44,6 +53,7 @@ import {
   Platform,
   RefreshControl,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
@@ -52,6 +62,10 @@ import Animated, {
   LinearTransition,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+// SwiftUI can control navigation in compact windows starting with iPadOS 17.
+const supportsIPadSplitView =
+  isIPad && parseInt(String(Platform.Version), 10) >= 17;
 
 export default function Tokens() {
   const router = useRouter();
@@ -62,7 +76,13 @@ export default function Tokens() {
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isAndroidDevMenuVisible, setIsAndroidDevMenuVisible] = useState(false);
-  const { bottom, top } = useSafeAreaInsets();
+  const { bottom, top, left, right } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const availableWidth = width - left - right;
+  // Leave 368 dp for search and at least 392 dp for token details.
+  const androidSplit = Platform.OS === "android" && availableWidth >= 760;
+  const usesTokenPanes =
+    supportsIPadSplitView || androidSplit || isAndroidTablet;
   const theme = useTheme();
   const androidSearchBarRef = useRef<AndroidTokenSearchBarHandle>(null);
   const backgroundColor = theme.background;
@@ -98,6 +118,22 @@ export default function Tokens() {
   const searchText = params?.q?.trim() || "";
   const searchQuery = searchText.toLowerCase();
   const hasTokens = tokens.length > 0;
+  const inlineAdd =
+    Platform.OS === "android" && availableWidth >= 600 && !hasTokens;
+  const [selectedId, setSelectedId] = useState<string>();
+  const [compactColumn, setCompactColumn] =
+    useState<NavigationSplitViewColumn>("sidebar");
+  const selectedToken = usesTokenPanes
+    ? getSelectedToken(
+        tokens,
+        selectedId,
+        androidSplit || supportsIPadSplitView ? "split" : "compact",
+      )
+    : undefined;
+  const selectToken = useCallback((id: string) => {
+    setSelectedId(id);
+    if (supportsIPadSplitView) setCompactColumn("detail");
+  }, []);
   const { isRefreshing, onRefresh, onScroll } = useTokenRefresh(hasTokens);
   const stackHeaderStyle = useMemo(
     () => ({
@@ -130,6 +166,17 @@ export default function Tokens() {
     router.navigate("/token/add");
   }, [router]);
 
+  const editToken = useCallback(
+    (id: string) => {
+      if (usesTokenPanes) setSelectedId(id);
+      router.push({
+        pathname: "/token/[tokenId]",
+        params: { edit: usesTokenPanes ? "split" : "1", tokenId: id },
+      });
+    },
+    [router, usesTokenPanes],
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: PushToken }) => {
       const primaryTokenAction: TokenAction = PushTokenRolloutState.isFailed(
@@ -145,12 +192,7 @@ export default function Tokens() {
             iosIcon: "square.and.pencil",
             key: "edit",
             label: t`Edit`,
-            onPress: () => {
-              router.push({
-                pathname: "/token/[tokenId]",
-                params: { edit: "1", tokenId: item.id },
-              });
-            },
+            onPress: () => editToken(item.id),
           };
       const tokenActions: TokenAction[] = [
         primaryTokenAction,
@@ -174,6 +216,8 @@ export default function Tokens() {
           style={styles.tokenWrapper}
         >
           <TokenListItem
+            selected={selectedToken && selectedToken.id === item.id}
+            onSelect={usesTokenPanes ? selectToken : undefined}
             actions={tokenActions}
             isRolloutFinished={isRolloutFinished}
             token={item}
@@ -181,7 +225,15 @@ export default function Tokens() {
         </Animated.View>
       );
     },
-    [confirmDeleteToken, rolloutToken, router, t],
+    [
+      confirmDeleteToken,
+      editToken,
+      rolloutToken,
+      selectToken,
+      selectedToken,
+      t,
+      usesTokenPanes,
+    ],
   );
 
   const toolbarAddButton = (
@@ -194,12 +246,15 @@ export default function Tokens() {
 
   const iosHeader = (
     <>
+      <Stack.Screen options={{ headerShown: true }} />
       <Stack.Screen.Title large style={{ color: tabBarTintColor }}>
         Tokens
       </Stack.Screen.Title>
       {hasTokens ? (
         <Stack.SearchBar
-          placement={isLiquidGlassAvailable() ? "integrated" : "stacked"}
+          placement={
+            !isIPad && isLiquidGlassAvailable() ? "integrated" : "stacked"
+          }
           headerIconColor={tabBarTintColor}
           tintColor={tabBarTintColor}
           textColor={tabBarTintColor}
@@ -256,7 +311,7 @@ export default function Tokens() {
           </Stack.Toolbar.Menu>
         )}
         {Platform.OS === "ios" &&
-          !isLiquidGlassAvailable() &&
+          (!isLiquidGlassAvailable() || isIPad) &&
           hasTokens &&
           toolbarAddButton}
       </Stack.Toolbar>
@@ -267,6 +322,7 @@ export default function Tokens() {
     Platform.OS === "android" ? (
       <View
         style={[
+          readableContent,
           styles.androidSearchHeader,
           { backgroundColor, paddingTop: top + Spacing.sm },
         ]}
@@ -298,12 +354,13 @@ export default function Tokens() {
       iosHeader
     );
 
-  const footer = isLiquidGlassAvailable() ? (
-    <Stack.Toolbar placement="bottom">
-      <Stack.Toolbar.SearchBarSlot />
-      {hasTokens && toolbarAddButton}
-    </Stack.Toolbar>
-  ) : null;
+  const footer =
+    !isIPad && isLiquidGlassAvailable() ? (
+      <Stack.Toolbar placement="bottom">
+        <Stack.Toolbar.SearchBarSlot />
+        {hasTokens && toolbarAddButton}
+      </Stack.Toolbar>
+    ) : null;
 
   const androidDevMenuSheet =
     Platform.OS === "android" && __DEV__ ? (
@@ -329,14 +386,12 @@ export default function Tokens() {
   ];
 
   const androidAddFab =
-    Platform.OS === "android" && isScreenFocused ? (
+    Platform.OS === "android" && isScreenFocused && !inlineAdd ? (
       <AndroidHost matchContents style={androidFabHostStyle}>
         <Box modifiers={[imePadding(), padding(0, 0, 0, fabSpacing)]}>
           <ExtendedFloatingActionButton
-            expanded={!hasTokens}
-            onClick={() => {
-              router.navigate("/token/add");
-            }}
+            expanded={!hasTokens || androidSplit}
+            onClick={handleOpenAddToken}
           >
             <ExtendedFloatingActionButton.Icon>
               <AndroidIcon source={AddSymbol} />
@@ -349,56 +404,108 @@ export default function Tokens() {
       </AndroidHost>
     ) : null;
 
+  const list = hasTokens ? (
+    <KeyboardAvoidingView behavior="height" style={styles.listContainer}>
+      <Animated.FlatList
+        scrollToOverflowEnabled
+        contentInsetAdjustmentBehavior="automatic"
+        onScroll={onScroll}
+        onScrollBeginDrag={dismissKeyboard}
+        onTouchStart={dismissKeyboard}
+        scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
+        style={selectedToken ? undefined : { backgroundColor }}
+        contentContainerStyle={[
+          readableContent,
+          styles.contentContainer,
+          {
+            paddingBottom: Platform.select({
+              android: filteredTokens.length > 0 ? 100 + bottom : 0,
+              default: 0,
+            }),
+          },
+        ]}
+        renderItem={renderItem}
+        data={filteredTokens}
+        keyExtractor={(item) => item.id}
+        itemLayoutAnimation={LinearTransition}
+        ListEmptyComponent={<EmptyTokenSearch query={searchText} />}
+        ListHeaderComponent={
+          !searchQuery && !isSearchFocused ? NotificationNotice : undefined
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            title={t`Refreshing...`}
+            tintColor={refreshControlColor}
+            titleColor={refreshControlColor}
+            colors={[refreshControlColor]}
+            progressBackgroundColor={refreshControlProgressBackgroundColor}
+          />
+        }
+      />
+    </KeyboardAvoidingView>
+  ) : (
+    <EmptyTokenList
+      showAddButton={Platform.OS === "ios" || inlineAdd}
+      dismissKeyboard={dismissKeyboard}
+      onAddToken={handleOpenAddToken}
+    />
+  );
+
+  if (Platform.OS === "android" && selectedToken) {
+    return (
+      <View
+        style={[
+          styles.androidPanes,
+          { paddingLeft: left, paddingRight: right },
+        ]}
+      >
+        {androidSplit && (
+          <View style={styles.androidListPane}>
+            {header}
+            {list}
+            {androidAddFab}
+          </View>
+        )}
+        <AndroidTokenPane
+          token={selectedToken}
+          onBack={androidSplit ? undefined : () => setSelectedId(undefined)}
+          onEdit={editToken}
+          onDelete={confirmDeleteToken}
+          onRetry={rolloutToken}
+        />
+        {androidDevMenuSheet}
+      </View>
+    );
+  }
+
+  if (selectedToken) {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false, title: "Tokens" }} />
+        <TokenSplitView
+          token={selectedToken}
+          compactColumn={compactColumn}
+          onCompactColumnChange={setCompactColumn}
+          devMenuSections={devMenuSections}
+          searchText={searchText}
+          onAdd={handleOpenAddToken}
+          onDelete={confirmDeleteToken}
+          onEdit={editToken}
+          onRetry={rolloutToken}
+        >
+          {list}
+        </TokenSplitView>
+      </>
+    );
+  }
+
   return (
     <>
       {header}
-      {hasTokens ? (
-        <KeyboardAvoidingView behavior="height" style={styles.listContainer}>
-          <Animated.FlatList
-            scrollToOverflowEnabled
-            contentInsetAdjustmentBehavior="automatic"
-            onScroll={onScroll}
-            onScrollBeginDrag={dismissKeyboard}
-            onTouchStart={dismissKeyboard}
-            scrollEventThrottle={16}
-            keyboardShouldPersistTaps="handled"
-            style={{ backgroundColor }}
-            contentContainerStyle={[
-              styles.contentContainer,
-              {
-                paddingBottom: Platform.select({
-                  android: filteredTokens.length > 0 ? 100 + bottom : 0,
-                  default: 0,
-                }),
-              },
-            ]}
-            renderItem={renderItem}
-            data={filteredTokens}
-            keyExtractor={(item) => item.id}
-            itemLayoutAnimation={LinearTransition}
-            ListEmptyComponent={<EmptyTokenSearch query={searchText} />}
-            ListHeaderComponent={
-              !searchQuery && !isSearchFocused ? NotificationNotice : undefined
-            }
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefreshing}
-                onRefresh={onRefresh}
-                title={t`Refreshing...`}
-                tintColor={refreshControlColor}
-                titleColor={refreshControlColor}
-                colors={[refreshControlColor]}
-                progressBackgroundColor={refreshControlProgressBackgroundColor}
-              />
-            }
-          />
-        </KeyboardAvoidingView>
-      ) : (
-        <EmptyTokenList
-          dismissKeyboard={dismissKeyboard}
-          onAddToken={handleOpenAddToken}
-        />
-      )}
+      {list}
       {androidAddFab}
       {androidDevMenuSheet}
       {footer}
@@ -407,6 +514,15 @@ export default function Tokens() {
 }
 
 const styles = StyleSheet.create({
+  androidListPane: {
+    maxWidth: 432,
+    minWidth: 368,
+    width: "36%",
+  },
+  androidPanes: {
+    flex: 1,
+    flexDirection: "row",
+  },
   androidSearchHeader: {
     paddingBottom: Spacing.sm,
     paddingHorizontal: Spacing.lg,
