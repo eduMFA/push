@@ -1,8 +1,8 @@
+import { SymbolView } from "@/components/symbol-view";
 import { ThemedText } from "@/components/themed-text";
-import { ONBOARDING_MAX_FONT_SIZE_MULTIPLIER } from "@/constants/onboarding";
-import { Radii, Spacing, StaticColors, Typography } from "@/constants/theme";
+import { Radii, Spacing, Typography } from "@/constants/theme";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useTheme } from "@/hooks/use-theme";
-import { SymbolView } from "expo-symbols";
 import {
   ActivityIndicator,
   Pressable,
@@ -38,10 +38,11 @@ export function ActionButton({
   variant = "primary",
 }: ActionButtonProps) {
   const theme = useTheme();
+  const { reduceMotion } = useAccessibility();
   const isPrimary = variant === "primary";
   const isNeutral = variant === "neutral";
   const foregroundColor: ColorValue = isPrimary
-    ? StaticColors.white
+    ? theme.textOnBranding
     : theme.text;
   const pressScale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
@@ -57,24 +58,24 @@ export function ActionButton({
   return (
     <AnimatedPressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ busy: isLoading, disabled: isLoading }}
       disabled={isLoading}
       onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
+      onPressIn={reduceMotion ? undefined : handlePressIn}
+      onPressOut={reduceMotion ? undefined : handlePressOut}
       style={[
         styles.actionButton,
         {
           backgroundColor: isPrimary ? accentColor : theme.transparent,
           borderColor: isNeutral ? theme.border : accentColor,
-          minHeight: Math.max(44, 56 * scale),
+          minHeight: Math.max(48, 56 * scale),
           paddingHorizontal: Spacing.lg * scale,
         },
-        isLoading && styles.actionButtonLoading,
-        animatedStyle,
+        !reduceMotion && animatedStyle,
       ]}
     >
-      {isLoading ? (
+      {isLoading && !reduceMotion ? (
         <ActivityIndicator color={foregroundColor} />
       ) : (
         <SymbolView name={icon} size={18 * scale} tintColor={foregroundColor} />
@@ -82,7 +83,6 @@ export function ActionButton({
       <ThemedText
         fontSize={Typography.fontSize16 * scale}
         fontWeight="semiBold"
-        maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
         style={[
           styles.actionLabel,
           {
@@ -106,11 +106,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: Spacing.sm,
     justifyContent: "center",
-  },
-  actionButtonLoading: {
-    opacity: 0.72,
+    paddingVertical: Spacing.sm,
   },
   actionLabel: {
+    flexShrink: 1,
     textAlign: "center",
   },
 });

@@ -1,3 +1,4 @@
+import type { OnboardingStep } from "@/types/onboarding";
 import { setSentryTrackingEnabled } from "@/utils/sentry";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Settings as PulsarSettings } from "react-native-pulsar";
@@ -13,7 +14,9 @@ type SettingsState = {
   hasDeregisteredPush: boolean;
   hasRequestedNotificationPermissions: boolean;
   hasHydrated: boolean;
+  onboardingStep: OnboardingStep["id"];
   pushNotificationsEnabled: boolean;
+  showRefreshButton: boolean;
   themePreference: ThemePreference;
 };
 
@@ -23,7 +26,9 @@ type SettingsActions = {
   setCrashReportsEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setHasHydrated: (hasHydrated: boolean) => void;
+  setOnboardingStep: (step: OnboardingStep["id"]) => void;
   setPushNotificationsEnabled: (enabled: boolean) => void;
+  setShowRefreshButton: (enabled: boolean) => void;
   setThemePreference: (preference: ThemePreference) => void;
 };
 
@@ -36,7 +41,9 @@ type PersistedSettings = Pick<
   | "hasCompletedOnboarding"
   | "hasDeregisteredPush"
   | "hasRequestedNotificationPermissions"
+  | "onboardingStep"
   | "pushNotificationsEnabled"
+  | "showRefreshButton"
   | "themePreference"
 >;
 
@@ -49,10 +56,15 @@ export const useSettingsStore = create<SettingsStore>()(
       hasDeregisteredPush: false,
       hasRequestedNotificationPermissions: false,
       hasHydrated: false,
+      onboardingStep: "welcome",
       pushNotificationsEnabled: true,
+      showRefreshButton: false,
       themePreference: "automatic",
-      completeOnboarding: () => set({ hasCompletedOnboarding: true }),
-      resetOnboarding: () => set({ hasCompletedOnboarding: false }),
+      completeOnboarding: () =>
+        set({ hasCompletedOnboarding: true, onboardingStep: "welcome" }),
+      resetOnboarding: () =>
+        set({ hasCompletedOnboarding: false, onboardingStep: "welcome" }),
+      setOnboardingStep: (onboardingStep) => set({ onboardingStep }),
       setCrashReportsEnabled: (enabled) => {
         set({ crashReportsEnabled: enabled });
         setSentryTrackingEnabled(enabled);
@@ -68,6 +80,7 @@ export const useSettingsStore = create<SettingsStore>()(
             ? state
             : { pushNotificationsEnabled, hasDeregisteredPush: false },
         ),
+      setShowRefreshButton: (showRefreshButton) => set({ showRefreshButton }),
       setThemePreference: (themePreference) => set({ themePreference }),
     }),
     {
@@ -86,7 +99,9 @@ export const useSettingsStore = create<SettingsStore>()(
         hasDeregisteredPush: state.hasDeregisteredPush,
         hasRequestedNotificationPermissions:
           state.hasRequestedNotificationPermissions,
+        onboardingStep: state.onboardingStep,
         pushNotificationsEnabled: state.pushNotificationsEnabled,
+        showRefreshButton: state.showRefreshButton,
         themePreference: state.themePreference,
       }),
       onRehydrateStorage: () => (state) => {

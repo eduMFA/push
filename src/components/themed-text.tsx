@@ -1,4 +1,5 @@
 import { ThemeColor, Typography } from "@/constants/theme";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useTheme } from "@/hooks/use-theme";
 import { Text, TextProps as RNTextProps, TextStyle } from "react-native";
 import Animated from "react-native-reanimated";
@@ -23,7 +24,13 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const theme = useTheme();
+  const { boldText } = useAccessibility();
   const fontFamily = (() => {
+    if (boldText || fontWeight === "bold") {
+      return italic
+        ? Typography.fontFamilyBoldItalic
+        : Typography.fontFamilyBold;
+    }
     if (fontWeight === "light") {
       return italic
         ? Typography.fontFamilyLightItalic
@@ -34,12 +41,6 @@ export function ThemedText({
       return italic
         ? Typography.fontFamilySemiBoldItalic
         : Typography.fontFamilySemiBold;
-    }
-
-    if (fontWeight === "bold") {
-      return italic
-        ? Typography.fontFamilyBoldItalic
-        : Typography.fontFamilyBold;
     }
 
     return italic ? Typography.fontFamilyItalic : Typography.fontFamily;
@@ -54,9 +55,12 @@ export function ThemedText({
     style,
   ];
 
-  if (animated) {
-    return <Animated.Text style={textStyle} {...rest} />;
-  }
-
-  return <Text style={textStyle} {...rest} />;
+  const Component = animated ? Animated.Text : Text;
+  return (
+    <Component
+      dynamicTypeRamp={fontSize >= Typography.fontSize24 ? "title1" : undefined}
+      style={textStyle}
+      {...rest}
+    />
+  );
 }

@@ -1,11 +1,12 @@
+import { SymbolView } from "@/components/symbol-view";
 import { Image } from "expo-image";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { StyleSheet, View, ViewStyle } from "react-native";
 import SquircleView from "react-native-fast-squircle";
 
 import { Spacing, Typography } from "@/constants/theme";
 import { tokenColors, tokenIcons } from "@/constants/token-appearance";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useTheme } from "@/hooks/use-theme";
 import {
   getTokenAppearance,
@@ -45,6 +46,7 @@ export function TokenImage({
   animated?: boolean;
 }) {
   const theme = useTheme();
+  const { reduceMotion } = useAccessibility();
   const { type, color, icon } = getTokenAppearance(appearance, imageUrl);
   const { background, foreground } = tokenColors[color];
   const imageUri = type === "image" ? imageUrl : undefined;
@@ -81,6 +83,7 @@ export function TokenImage({
 
   const placeholder = (
     <View
+      aria-hidden
       style={[
         imageStyles,
         styles.fallbackImage,
@@ -95,6 +98,8 @@ export function TokenImage({
         />
       ) : (
         <ThemedText
+          adjustsFontSizeToFit
+          numberOfLines={1}
           fontSize={initialsFontSize}
           fontWeight="bold"
           style={{ color: foreground }}
@@ -107,6 +112,7 @@ export function TokenImage({
 
   return (
     <SquircleView
+      aria-hidden
       style={[
         imageSize,
         styles.imageContainer,
@@ -120,7 +126,7 @@ export function TokenImage({
           source={{ uri: visibleImageUri }}
           recyclingKey={visibleImageUri}
           style={imageStyles}
-          transition={animated && isLoading ? 300 : 0}
+          transition={animated && isLoading && !reduceMotion ? 300 : 0}
           onLoadStart={() => setIsLoading(true)}
           onLoadEnd={() => setIsLoading(false)}
           onError={() => setFailedUri(visibleImageUri)}

@@ -1,9 +1,19 @@
+import { SymbolView } from "@/components/symbol-view";
 import { ThemedText } from "@/components/themed-text";
-import { Radii, Spacing, Typography } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  Radii,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { SymbolView } from "expo-symbols";
 import type { ComponentProps, ReactNode } from "react";
-import { ColorValue, StyleSheet, View } from "react-native";
+import {
+  ColorValue,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -41,7 +51,6 @@ type StatusCardProps = {
   children?: ReactNode;
   icon?: IconName;
   iconPlacement?: "title" | "side";
-  maxFontSizeMultiplier?: number;
   scale?: number;
 };
 
@@ -52,10 +61,12 @@ export function StatusCard({
   children,
   icon = variantIcons[variant],
   iconPlacement = "title",
-  maxFontSizeMultiplier,
   scale = 1,
 }: StatusCardProps) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const sideIcon =
+    iconPlacement === "side" && fontScale <= MAX_INLINE_FONT_SCALE;
   const colors = getVariantColors(variant, theme);
   const iconElement = (
     <SymbolView name={icon} size={18 * scale} tintColor={colors.accent} />
@@ -78,11 +89,10 @@ export function StatusCard({
       <View style={[styles.statusContentRow, { gap: Spacing.lg * scale }]}>
         <View style={styles.statusText}>
           <View style={styles.statusTitleRow}>
-            {iconPlacement === "title" ? iconElement : null}
+            {!sideIcon && iconElement}
             <ThemedText
               fontSize={Typography.fontSize16 * scale}
               fontWeight="bold"
-              maxFontSizeMultiplier={maxFontSizeMultiplier}
               style={styles.statusTitle}
             >
               {title}
@@ -90,7 +100,6 @@ export function StatusCard({
           </View>
           <ThemedText
             fontSize={Typography.fontSize14 * scale}
-            maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={[
               styles.statusDescription,
               {
@@ -103,7 +112,7 @@ export function StatusCard({
           </ThemedText>
           {children}
         </View>
-        {iconPlacement === "side" ? (
+        {sideIcon ? (
           <View
             style={[
               styles.statusSideIcon,

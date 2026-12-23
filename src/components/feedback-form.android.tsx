@@ -18,7 +18,6 @@ import {
   OutlinedTextField,
   Row,
   SelectableDropdownMenuItem,
-  Spacer,
   Switch,
   Text,
   useMaterialColors,
@@ -31,6 +30,7 @@ import {
   imePadding,
   menuAnchor,
   onSizeChanged,
+  semantics,
   weight,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
@@ -111,8 +111,9 @@ export function FeedbackForm({
                 modifiers={FULL_WIDTH}
                 verticalAlignment="center"
               >
-                <Text style={textStyles.headline}>{t`Send feedback`}</Text>
-                <Spacer modifiers={[weight(1)]} />
+                <Text style={textStyles.headline} modifiers={[weight(1)]}>
+                  {t`Send feedback`}
+                </Text>
                 <IconButton onClick={onClose}>
                   <Icon
                     contentDescription={t`Close`}
@@ -134,7 +135,6 @@ export function FeedbackForm({
               <OutlinedTextField
                 modifiers={[fillMaxWidth(), menuAnchor()]}
                 readOnly
-                singleLine
                 value={feedbackTypeLabel}
               >
                 <OutlinedTextField.Label>
@@ -205,6 +205,7 @@ export function FeedbackForm({
             <Row modifiers={FULL_WIDTH} verticalAlignment="center">
               <Text modifiers={[weight(1)]}>{t`Include logs`}</Text>
               <Switch
+                modifiers={[semantics({ contentDescription: t`Include logs` })]}
                 value={form.includeLogs}
                 onCheckedChange={form.setIncludeLogs}
               />

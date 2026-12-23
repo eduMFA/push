@@ -32,7 +32,8 @@ export default function QRCodeScanner({ onQRCodeScanned, permission }: Props) {
   return (
     <View style={styles.container}>
       <CameraView
-        style={styles.camera}
+        aria-hidden
+        style={StyleSheet.absoluteFill}
         barcodeScannerSettings={{
           barcodeTypes: ["qr"],
         }}
@@ -44,11 +45,8 @@ export default function QRCodeScanner({ onQRCodeScanned, permission }: Props) {
 }
 
 const styles = StyleSheet.create({
-  camera: {
-    flex: 1,
-  },
   container: {
     backgroundColor: StaticColors.black,
-    flex: 1,
+    flexGrow: 1,
   },
 });

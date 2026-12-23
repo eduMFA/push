@@ -28,7 +28,7 @@ import {
 import { useLingui } from "@lingui/react/macro";
 import { useRouter } from "expo-router";
 import type { ReactElement } from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 
 type TokenSplitViewProps = {
   children: ReactElement;
@@ -42,6 +42,8 @@ type TokenSplitViewProps = {
   onAdd: () => void;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
+  onRefresh?: () => void;
+  isRefreshing: boolean;
   onRetry: (id: string) => void;
 };
 
@@ -57,11 +59,14 @@ export function TokenSplitView({
   onAdd,
   onDelete,
   onEdit,
+  onRefresh,
+  isRefreshing,
   onRetry,
 }: TokenSplitViewProps) {
   const { t } = useLingui();
   const router = useRouter();
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const query = useNativeState(searchText);
 
   return (
@@ -77,7 +82,7 @@ export function TokenSplitView({
           <Toolbar
             modifiers={[
               background(theme.background),
-              navigationTitle("Tokens"),
+              navigationTitle(t`Tokens`),
               navigationBarTitleDisplayMode("large"),
               navigationSplitViewColumnWidth({
                 min: 280,
@@ -93,6 +98,16 @@ export function TokenSplitView({
           >
             <RNHostView>{children}</RNHostView>
             <Toolbar.Content>
+              {onRefresh && (
+                <ToolbarItem placement="topBarTrailing">
+                  <Button
+                    label={t`Refresh`}
+                    systemImage="arrow.clockwise"
+                    modifiers={[labelStyle("iconOnly"), disabled(isRefreshing)]}
+                    onPress={onRefresh}
+                  />
+                </ToolbarItem>
+              )}
               <ToolbarItem placement="topBarTrailing">
                 <Button
                   label={t`Settings`}
@@ -158,7 +173,10 @@ export function TokenSplitView({
                 style={styles.container}
                 contentContainerStyle={[readableContent, styles.content]}
               >
+                {/* SwiftUI's RNHostView can retain the previous text measurements
+                    after a live Dynamic Type change. Preserve the scroll view. */}
                 <TokenOverviewContent
+                  key={fontScale}
                   token={token}
                   onRetryRollout={() => onRetry(token.id)}
                 />

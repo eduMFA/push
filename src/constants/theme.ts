@@ -12,15 +12,38 @@ import { Color } from "expo-router";
 import { ColorValue, Platform } from "react-native";
 
 export const BRAND_COLOR = "#246FEE";
+const DARK_BRAND_COLOR = "#82B4FF";
+
+export function getBrandColors(
+  scheme: "light" | "dark",
+  increaseContrast: boolean,
+) {
+  const darkContrast = increaseContrast && scheme === "dark";
+  return {
+    branding: darkContrast
+      ? DARK_BRAND_COLOR
+      : increaseContrast
+        ? "#195ECA"
+        : BRAND_COLOR,
+    textOnBranding: darkContrast ? "#000000" : "#FFFFFF",
+  };
+}
+
+// Switch layouts before controls crowd out text. Segments have less room
+// because each label shares the row with the other choices.
+export const MAX_INLINE_FONT_SCALE = 1.3;
+export const MAX_SEGMENTED_FONT_SCALE = 1.15;
 
 export const isAndroidTablet =
   Platform.OS === "android" && deviceType === DeviceType.TABLET;
 const isIPad = Platform.OS === "ios" && Platform.isPad;
 
-// SwiftUI adapts to size class changes in the same navigation hierarchy.
-export const supportsAdaptiveSplitView =
-  Platform.OS === "ios" &&
-  parseInt(String(Platform.Version), 10) >= (isIPad ? 17 : 27);
+// Compact phones use the native stack's integrated search and add toolbar.
+export function canUseSplitView(width: number) {
+  if (Platform.OS !== "ios") return false;
+  const version = parseInt(String(Platform.Version), 10);
+  return isIPad ? version >= 17 : version >= 27 && width >= 600;
+}
 
 export const readableContent = {
   alignSelf: "center",
@@ -64,8 +87,7 @@ type ThemeColors = {
 
 const fallbackColors = {
   light: {
-    branding: BRAND_COLOR,
-    textOnBranding: "#FFFFFF",
+    ...getBrandColors("light", false),
     transparent: "rgba(255,255,255,0)",
     background: "#FFFFFF",
     backgroundSecondary: "#f1f1f1",
@@ -84,8 +106,7 @@ const fallbackColors = {
     errorBar: "#B42318",
   },
   dark: {
-    branding: BRAND_COLOR,
-    textOnBranding: "#FFFFFF",
+    ...getBrandColors("dark", false),
     transparent: "rgba(0,0,0,0)",
     background: "#000000",
     backgroundSecondary: "#242424",
@@ -108,37 +129,33 @@ const fallbackColors = {
 const iosColors = Color.ios;
 export function getIosThemeColors(
   colorScheme: "light" | "dark",
+  increaseContrast = false,
 ): ThemeColors | null {
   if (Platform.OS !== "ios" || !iosColors) {
     return null;
   }
 
-  const statusColors = fallbackColors[colorScheme];
-
   return {
-    branding: statusColors.branding,
-    textOnBranding: fallbackColors.light.textOnBranding,
+    ...fallbackColors[colorScheme],
+    ...getBrandColors(colorScheme, increaseContrast),
     transparent: "transparent",
     background: iosColors.systemGroupedBackground,
     backgroundSecondary: iosColors.secondarySystemGroupedBackground,
     text: iosColors.label,
-    textSecondary: iosColors.secondaryLabel,
-    border: iosColors.separator,
+    textSecondary: increaseContrast
+      ? iosColors.label
+      : iosColors.secondaryLabel,
+    border: increaseContrast ? iosColors.opaqueSeparator : iosColors.separator,
     fill: iosColors.secondarySystemFill,
-    error: iosColors.systemRed,
-    neutralBackground: statusColors.neutralBackground,
-    neutralBar: statusColors.neutralBar,
-    dangerBackground: statusColors.dangerBackground,
-    dangerBar: statusColors.dangerBar,
-    errorBackground: statusColors.errorBackground,
-    successBackground: statusColors.successBackground,
-    successBar: statusColors.successBar,
-    errorBar: statusColors.errorBar,
+    error: increaseContrast
+      ? fallbackColors[colorScheme].errorBar
+      : iosColors.systemRed,
   } satisfies ThemeColors;
 }
 
 export function getAndroidThemeColors(
   colorScheme: "light" | "dark" = "light",
+  increaseContrast = false,
 ): ThemeColors | null {
   if (Platform.OS !== "android") {
     return null;
@@ -150,27 +167,19 @@ export function getAndroidThemeColors(
     return null;
   }
 
-  const statusColors = fallbackColors[colorScheme];
-
   return {
-    branding: statusColors.branding,
-    textOnBranding: statusColors.textOnBranding,
+    ...fallbackColors[colorScheme],
+    ...getBrandColors(colorScheme, increaseContrast),
     transparent: "transparent",
     background: androidColors.background,
     backgroundSecondary: androidColors.surfaceContainerHigh,
     text: androidColors.onBackground,
-    textSecondary: androidColors.onSurfaceVariant,
+    textSecondary: increaseContrast
+      ? androidColors.onBackground
+      : androidColors.onSurfaceVariant,
     border: androidColors.outline,
     fill: androidColors.surfaceVariant,
     error: androidColors.error,
-    neutralBackground: statusColors.neutralBackground,
-    neutralBar: statusColors.neutralBar,
-    dangerBackground: statusColors.dangerBackground,
-    dangerBar: statusColors.dangerBar,
-    errorBackground: statusColors.errorBackground,
-    successBackground: statusColors.successBackground,
-    successBar: statusColors.successBar,
-    errorBar: statusColors.errorBar,
   } satisfies ThemeColors;
 }
 

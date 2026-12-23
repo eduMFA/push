@@ -1,8 +1,14 @@
-import { Radii, Spacing, Typography } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  Radii,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
+import { SymbolView } from "@/components/symbol-view";
+import type { AndroidSymbol, SFSymbol } from "expo-symbols";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { ThemedText } from "./themed-text";
 
 type SettingsRowProps = {
@@ -21,12 +27,20 @@ export function SettingsRow({
   trailing,
 }: SettingsRowProps) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
+  const stacked = largeText && !!trailing;
+  const rowStyle = [
+    styles.row,
+    largeText && styles.smallGutters,
+    stacked && styles.stacked,
+  ];
   const iconView = (
     <SymbolView name={icon} size={22} tintColor={theme.textSecondary} />
   );
   const content = (
     <>
-      {process.env.EXPO_OS === "ios" ? (
+      {largeText ? null : process.env.EXPO_OS === "ios" ? (
         <View
           style={[
             styles.iosIconContainer,
@@ -41,7 +55,7 @@ export function SettingsRow({
       ) : (
         iconView
       )}
-      <View style={styles.copy}>
+      <View style={[styles.copy, !stacked && styles.inlineCopy]}>
         <ThemedText fontSize={Typography.fontSize16}>{label}</ThemedText>
         {detail ? (
           <ThemedText
@@ -67,22 +81,24 @@ export function SettingsRow({
     return (
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityValue={detail ? { text: detail } : undefined}
         onPress={onPress}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        style={({ pressed }) => [rowStyle, pressed && styles.pressed]}
       >
         {content}
       </Pressable>
     );
   }
 
-  return <View style={styles.row}>{content}</View>;
+  return <View style={rowStyle}>{content}</View>;
 }
 
 const styles = StyleSheet.create({
   copy: {
-    flex: 1,
     gap: Spacing.xxs,
   },
+  inlineCopy: { flex: 1 },
   iosIconContainer: {
     alignItems: "center",
     borderCurve: "continuous",
@@ -106,4 +122,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
+  smallGutters: { paddingHorizontal: Spacing.sm },
+  stacked: { alignItems: "flex-start", flexDirection: "column" },
 });

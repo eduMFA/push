@@ -1,5 +1,12 @@
+import { ThemedText } from "@/components/themed-text";
 import { TokenOverviewContent } from "@/components/token-detail/token-overview-content";
-import { Radii, readableContent, Spacing } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  Radii,
+  readableContent,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
 import type { PushToken } from "@/types/token";
 import ArrowBackSymbol from "@expo/material-symbols/arrow_back.xml";
 import DeleteSymbol from "@expo/material-symbols/delete.xml";
@@ -15,7 +22,12 @@ import {
 } from "@expo/ui/jetpack-compose";
 import { useLingui } from "@lingui/react/macro";
 import { useIsFocused } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const titleStyle = { typography: "titleLarge" } as const;
@@ -36,6 +48,8 @@ export function AndroidTokenPane({
   onRetry,
 }: AndroidTokenPaneProps) {
   const { t } = useLingui();
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
   const { top, bottom } = useSafeAreaInsets();
   const focused = useIsFocused();
   const { surface, surfaceContainerLow, error } = useMaterialColors();
@@ -62,13 +76,11 @@ export function AndroidTokenPane({
               </IconButton>
             </TopAppBar.NavigationIcon>
           )}
-          <TopAppBar.Title>
-            <Text
-              style={titleStyle}
-              maxLines={1}
-              overflow="ellipsis"
-            >{t`Token details`}</Text>
-          </TopAppBar.Title>
+          {!largeText && (
+            <TopAppBar.Title>
+              <Text style={titleStyle}>{t`Token details`}</Text>
+            </TopAppBar.Title>
+          )}
           <TopAppBar.Actions>
             <IconButton onClick={() => onEdit(token.id)}>
               <Icon source={EditSymbol} contentDescription={t`Edit`} />
@@ -87,6 +99,14 @@ export function AndroidTokenPane({
         key={token.id}
         contentContainerStyle={[readableContent, styles.content]}
       >
+        {largeText && (
+          <ThemedText
+            accessibilityRole="header"
+            fontSize={Typography.fontSize20}
+          >
+            {t`Token details`}
+          </ThemedText>
+        )}
         <TokenOverviewContent
           token={token}
           onRetryRollout={() => onRetry(token.id)}

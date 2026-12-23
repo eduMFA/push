@@ -177,6 +177,7 @@ export default function TokenDetails() {
       />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
+          accessibilityLabel={isEditing ? t`Cancel` : t`Back`}
           icon={
             isEditing
               ? process.env.EXPO_OS === "ios"
@@ -216,7 +217,7 @@ export default function TokenDetails() {
               confirmDeleteToken(token.id);
             }
           }}
-          tintColor="#FF3B30"
+          tintColor={theme.error}
         />
       </Stack.Toolbar>
       {token && (

@@ -1,18 +1,19 @@
 import { ThemedText } from "@/components/themed-text";
 import {
-  ONBOARDING_MAX_FONT_SIZE_MULTIPLIER,
   ONBOARDING_PANEL_GAP,
   ONBOARDING_STEP_COUNT,
   onboardingProgressInputRange,
-  onboardingStepAccents,
+  getOnboardingAccents,
 } from "@/constants/onboarding";
 import {
+  MAX_INLINE_FONT_SCALE,
   getResponsiveScale,
   Radii,
   Spacing,
   StaticColors,
   Typography,
 } from "@/constants/theme";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useNotificationStatus } from "@/hooks/use-notifications";
 import { useTheme } from "@/hooks/use-theme";
 import { useSettingsStore } from "@/stores/settings";
@@ -21,20 +22,31 @@ import { configureHaptics, playHaptic } from "@/utils/haptics";
 import {
   isNotificationPermissionEnabled,
   isNotificationPermissionPending,
+  showNotificationSetupError,
 } from "@/utils/notification";
 import { openAppSettings } from "@/utils/open-links";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  AccessibilityInfo,
   AppState,
   BackHandler,
   PanResponder,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   useColorScheme,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from "react-native";
 import Animated, {
   Easing,
@@ -44,6 +56,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProgressSegmentFill } from "./onboarding-sequence/progress-segment-fill";
+import { TextButton } from "./onboarding-sequence/text-button";
 import {
   CrashReportsStepActions,
   NotificationStepActions,
@@ -63,14 +76,20 @@ function OnboardingAppName() {
 
   return (
     <Text>
-      eduMFA{"\u00A0"}
-      <Text style={{ color: theme.branding }}>Push</Text>
+      eduMFA <Text style={{ color: theme.branding }}>Push</Text>
     </Text>
   );
 }
 
 export function OnboardingSequence() {
-  const [stepIndex, setStepIndex] = useState(0);
+  const { increaseContrast, reduceMotion, screenReader } = useAccessibility();
+  const activePanel = useRef<ScrollViewInstance>(null);
+  const heading = useRef<ViewInstance>(null);
+  // Android can recreate the activity when the system font size changes.
+  const activeStep = useSettingsStore((state) => state.onboardingStep);
+  const setOnboardingStep = useSettingsStore(
+    (state) => state.setOnboardingStep,
+  );
   const [isCheckingPermission, setIsCheckingPermission] = useState(false);
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
   const { t } = useLingui();
@@ -96,10 +115,11 @@ export function OnboardingSequence() {
   const textColor = theme.text;
   const borderColor = theme.border;
   const { bottom, top, left, right } = useSafeAreaInsets();
-  const { height, width: windowWidth } = useWindowDimensions();
+  const { fontScale, height, width: windowWidth } = useWindowDimensions();
   const width = windowWidth - left - right;
   const usableHeight = height - top - bottom;
-  const sideBySide = usableHeight < 540 && width >= 560;
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
+  const sideBySide = usableHeight < 540 && width >= 560 && !largeText;
   const layoutScale = getResponsiveScale(width, usableHeight);
   const visualScale = Math.min(
     layoutScale,
@@ -110,43 +130,41 @@ export function OnboardingSequence() {
     () => [
       {
         id: "welcome",
-        kicker: t`Welcome`,
         title: (
           <Trans>
             Welcome to <OnboardingAppName />
           </Trans>
         ),
         body: t`Keep your authentication tokens in one place and approve sign-ins securely from this device.`,
-        accent: onboardingStepAccents[0],
       },
       {
         id: "notifications",
-        kicker: t`Notifications`,
         title: isPushUnavailable
           ? t`Approve sign-ins in the app`
           : t`Never miss a sign-in request`,
         body: isPushUnavailable
           ? t`You can still approve sign-ins on this device, even without push notifications.`
           : t`Get notified when a sign-in needs your approval.`,
-        accent: onboardingStepAccents[1],
       },
       {
         id: "privacy",
-        kicker: t`Your choice`,
         title: t`Help improve the app`,
         body: t`Choose whether to share anonymous crash and error reports.`,
-        accent: onboardingStepAccents[2],
       },
     ],
     [t, isPushUnavailable],
   );
   const stepAccentColors = useMemo(
-    () => steps.map((item) => item.accent[colorScheme]),
-    [colorScheme, steps],
+    () => getOnboardingAccents(colorScheme, increaseContrast),
+    [colorScheme, increaseContrast],
   );
   const logoColor =
     colorScheme === "dark" ? StaticColors.white : StaticColors.black;
-  const screenProgress = useSharedValue(0);
+  const stepIndex = Math.max(
+    0,
+    steps.findIndex((step) => step.id === activeStep),
+  );
+  const screenProgress = useSharedValue(stepIndex);
   const shouldBlockNotificationAdvance =
     stepIndex === 1 &&
     !isPushUnavailable &&
@@ -160,16 +178,34 @@ export function OnboardingSequence() {
         Math.min(nextStepIndex, ONBOARDING_STEP_COUNT - 1),
       );
 
-      setStepIndex(boundedStepIndex);
+      setOnboardingStep(steps[boundedStepIndex].id);
       screenProgress.set(
-        withTiming(boundedStepIndex, {
-          duration: 360,
-          easing,
-        }),
+        reduceMotion || screenReader
+          ? boundedStepIndex
+          : withTiming(boundedStepIndex, {
+              duration: 360,
+              easing,
+            }),
       );
     },
-    [screenProgress],
+    [reduceMotion, screenReader, screenProgress, setOnboardingStep, steps],
   );
+
+  // The panels stay mounted for swipe navigation. Re-enter at the heading
+  // even when a previous visit ended several screens down.
+  useLayoutEffect(() => {
+    activePanel.current?.scrollTo({ y: 0, animated: false });
+  }, [stepIndex]);
+
+  useEffect(() => {
+    if (!screenReader) return;
+    const frame = requestAnimationFrame(() => {
+      if (heading.current) {
+        AccessibilityInfo.sendAccessibilityEvent(heading.current, "focus");
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [screenReader, stepIndex]);
 
   const refreshNotificationStatus = useCallback(async () => {
     if (stepIndex !== 1) {
@@ -180,6 +216,8 @@ export function OnboardingSequence() {
 
     try {
       await checkNotificationPermission();
+    } catch {
+      showNotificationSetupError();
     } finally {
       setIsCheckingPermission(false);
     }
@@ -199,6 +237,7 @@ export function OnboardingSequence() {
           return isHorizontalSwipe && (canSwipeBack || canSwipeForward);
         },
         onPanResponderMove: (_, gestureState) => {
+          if (reduceMotion) return;
           const dragProgress = stepIndex - gestureState.dx / slideDistance;
           const maxProgress = shouldBlockNotificationAdvance
             ? stepIndex + 0.08
@@ -244,6 +283,7 @@ export function OnboardingSequence() {
       }),
     [
       goToStep,
+      reduceMotion,
       screenProgress,
       shouldBlockNotificationAdvance,
       slideDistance,
@@ -330,11 +370,9 @@ export function OnboardingSequence() {
       } else {
         playHaptic((presets) => presets.System.notificationError());
       }
-    } catch (error) {
+    } catch {
       playHaptic((presets) => presets.System.notificationError());
-      if (__DEV__) {
-        console.warn("Could not enable notifications:", error);
-      }
+      showNotificationSetupError();
     } finally {
       setIsRequestingPermission(false);
     }
@@ -410,22 +448,34 @@ export function OnboardingSequence() {
       ]}
     >
       <View style={[styles.progressWrap, sideBySide && styles.wide]}>
-        {steps.map((contentStep, contentStepIndex) => (
-          <View
-            key={contentStep.id}
-            style={[styles.progressSegment, { backgroundColor: borderColor }]}
-          >
-            <ProgressSegmentFill
-              index={contentStepIndex}
-              inputRange={onboardingProgressInputRange}
-              progress={screenProgress}
-              stepAccentColors={stepAccentColors}
-            />
-          </View>
-        ))}
+        {screenReader && stepIndex > 0 && (
+          <TextButton
+            color={textColor}
+            label={t`Back`}
+            onPress={() => goToStep(stepIndex - 1)}
+          />
+        )}
+        <View aria-hidden style={styles.progress}>
+          {steps.map((contentStep, contentStepIndex) => (
+            <View
+              key={contentStep.id}
+              style={[styles.progressSegment, { backgroundColor: borderColor }]}
+            >
+              <ProgressSegmentFill
+                index={contentStepIndex}
+                inputRange={onboardingProgressInputRange}
+                progress={screenProgress}
+                stepAccentColors={stepAccentColors}
+              />
+            </View>
+          ))}
+        </View>
       </View>
 
-      <View style={styles.viewport} {...panResponder.panHandlers}>
+      <View
+        style={styles.viewport}
+        {...(screenReader ? {} : panResponder.panHandlers)}
+      >
         <Animated.View
           style={[
             styles.track,
@@ -440,6 +490,8 @@ export function OnboardingSequence() {
         >
           {steps.map((contentStep, contentStepIndex) => {
             const contentAccentColor = stepAccentColors[contentStepIndex];
+            const stepNumber = contentStepIndex + 1;
+            const stepCount = steps.length;
 
             return (
               <View
@@ -448,17 +500,22 @@ export function OnboardingSequence() {
                 style={[styles.panel, { width }]}
               >
                 <ScrollView
+                  ref={contentStepIndex === stepIndex ? activePanel : undefined}
                   style={styles.panelScroll}
                   contentInsetAdjustmentBehavior="never"
                   contentContainerStyle={[
                     styles.panelContent,
+                    largeText && styles.largeTextContent,
                     sideBySide && styles.wide,
                     sideBySide && styles.columns,
                   ]}
-                  showsVerticalScrollIndicator={false}
+                  showsVerticalScrollIndicator={largeText}
                 >
                   <View style={[styles.panelBody, sideBySide && styles.column]}>
-                    <View style={styles.heroWrap}>
+                    <View
+                      aria-hidden
+                      style={[styles.heroWrap, largeText && styles.smallHero]}
+                    >
                       <View
                         style={[
                           styles.visualCard,
@@ -474,7 +531,9 @@ export function OnboardingSequence() {
                             {
                               transform: [
                                 {
-                                  scale: visualScale,
+                                  scale: largeText
+                                    ? visualScale * 0.6
+                                    : visualScale,
                                 },
                               ],
                             },
@@ -494,44 +553,39 @@ export function OnboardingSequence() {
                     </View>
 
                     <View style={styles.copy}>
-                      <ThemedText
-                        fontSize={Typography.fontSize14 * layoutScale}
-                        fontWeight="semiBold"
-                        maxFontSizeMultiplier={
-                          ONBOARDING_MAX_FONT_SIZE_MULTIPLIER
+                      <View
+                        accessible
+                        accessibilityRole="header"
+                        style={styles.copy}
+                        ref={
+                          contentStepIndex === stepIndex ? heading : undefined
                         }
-                        style={[styles.kicker, { color: contentAccentColor }]}
                       >
-                        {contentStep.kicker}
-                      </ThemedText>
-                      <ThemedText
-                        adjustsFontSizeToFit
-                        fontSize={Typography.fontSize34 * layoutScale}
-                        fontWeight="bold"
-                        maxFontSizeMultiplier={
-                          ONBOARDING_MAX_FONT_SIZE_MULTIPLIER
-                        }
-                        minimumFontScale={
-                          Typography.fontSize28 /
-                          (Typography.fontSize34 * layoutScale)
-                        }
-                        numberOfLines={2}
-                        style={[
-                          styles.title,
-                          {
-                            lineHeight:
-                              Typography.fontSize34 * layoutScale * 1.1,
-                          },
-                        ]}
-                      >
-                        {contentStep.title}
-                      </ThemedText>
+                        <ThemedText
+                          fontSize={Typography.fontSize14 * layoutScale}
+                          fontWeight="semiBold"
+                          themeColor="textSecondary"
+                          style={styles.kicker}
+                        >
+                          {t`Step ${stepNumber} of ${stepCount}`}
+                        </ThemedText>
+                        <ThemedText
+                          fontSize={Typography.fontSize34 * layoutScale}
+                          fontWeight="bold"
+                          style={[
+                            styles.title,
+                            {
+                              lineHeight:
+                                Typography.fontSize34 * layoutScale * 1.1,
+                            },
+                          ]}
+                        >
+                          {contentStep.title}
+                        </ThemedText>
+                      </View>
                       <ThemedText
                         themeColor="textSecondary"
                         fontSize={Typography.fontSize16 * layoutScale}
-                        maxFontSizeMultiplier={
-                          ONBOARDING_MAX_FONT_SIZE_MULTIPLIER
-                        }
                         style={[
                           styles.body,
                           {
@@ -581,10 +635,9 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   kicker: {
-    letterSpacing: 0,
     textAlign: "center",
-    textTransform: "uppercase",
   },
+  largeTextContent: { maxWidth: 720, paddingHorizontal: Spacing.md },
   panel: {
     alignItems: "center",
     justifyContent: "center",
@@ -608,6 +661,11 @@ const styles = StyleSheet.create({
   panelScroll: {
     width: "100%",
   },
+  progress: {
+    flex: 1,
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
   progressSegment: {
     borderRadius: Radii.sm,
     flex: 1,
@@ -615,12 +673,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   progressWrap: {
+    alignItems: "center",
     flexDirection: "row",
     gap: Spacing.sm,
     maxWidth: 520,
     paddingHorizontal: Spacing.xl,
     width: "100%",
   },
+  smallHero: { height: 100 },
   title: {
     lineHeight: Typography.fontSize34 * 1.1,
     textAlign: "center",

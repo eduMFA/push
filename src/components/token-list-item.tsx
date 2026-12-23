@@ -8,52 +8,36 @@ import type {
   TokenAction,
   TokenActionsMenuAnchor,
 } from "@/types/token-actions";
-import { BlurTargetView, BlurView } from "expo-blur";
+import { getRolloutStateLabel } from "./token-detail/token-detail-utils";
 import { Color, Link } from "expo-router";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
   Platform,
   Pressable,
   StyleSheet,
-  useColorScheme,
+  useWindowDimensions,
   View,
-  type ViewInstance,
 } from "react-native";
 
-import { Radii, Spacing, Typography } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  Radii,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useTokenPollOnly } from "@/hooks/use-token-poll-only";
 import { useLingui } from "@lingui/react/macro";
 import Animated, {
-  Easing,
-  FadeIn,
-  FadeOut,
-  interpolateColor,
   useAnimatedStyle,
-  useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { TokenActionsMenu } from "./token-actions-menu";
+import { SymbolView } from "./symbol-view";
 import { ThemedText } from "./themed-text";
 import { TokenImage } from "./token-image";
 import { PollOnlyIcon } from "./poll-only-icon";
-
-// Animation timing configuration
-const PROGRESS_ANIMATION_DURATION = 500;
-const FAILED_ANIMATION_DURATION = 1000;
-const PROGRESS_HIDE_DELAY = 1000;
-
-const timingConfig = {
-  progress: {
-    easing: Easing.inOut(Easing.quad),
-    duration: PROGRESS_ANIMATION_DURATION,
-  },
-  failed: {
-    easing: Easing.inOut(Easing.quad),
-    duration: FAILED_ANIMATION_DURATION,
-  },
-} as const;
 
 type TokenListItemProps = {
   selected?: boolean;
@@ -72,9 +56,21 @@ export const TokenListItem = memo(function TokenListItem({
   selected,
   token,
 }: TokenListItemProps) {
-  const { t } = useLingui();
-  const theme = useTheme();
+  const { i18n, t } = useLingui();
+  const { fontScale } = useWindowDimensions();
   const pollOnly = useTokenPollOnly(token);
+  const isRolloutFinished = PushTokenRolloutState.isFinished(
+    token.rolloutState,
+  );
+  const refreshFailed =
+    token.lastRefreshResult?.status === PushTokenRefreshStatus.Failed;
+  const status = [
+    i18n._(getRolloutStateLabel(token.rolloutState)),
+    pollOnly && t`Poll only`,
+    refreshFailed && t`Refresh failed`,
+  ]
+    .filter(Boolean)
+    .join(", ");
   const [actionsMenuAnchor, setActionsMenuAnchor] =
     useState<TokenActionsMenuAnchor | null>(null);
   const [isActionsMenuExpanded, setIsActionsMenuExpanded] = useState(false);
@@ -149,27 +145,27 @@ export const TokenListItem = memo(function TokenListItem({
               token.issuer ? `${token.label}, ${token.issuer}` : token.label
             }
             accessibilityRole="button"
+            accessibilityValue={{ text: status }}
             accessibilityHint={
               pollOnly
-                ? t`Poll only. Open the app or pull down to check for requests.`
+                ? t`Requests are checked when you open the app or refresh the token list.`
                 : undefined
             }
-            disabled={!PushTokenRolloutState.isFinished(token.rolloutState)}
+            disabled={!isRolloutFinished}
             onLayout={updateActionsMenuAnchor}
             onLongPress={Platform.OS === "android" ? openActionsMenu : () => {}}
-            accessibilityState={{ selected }}
-            style={
-              selected && Platform.OS === "ios"
-                ? {
-                    ...styles.tokenCard,
-                    ...styles.selectedCard,
-                    outlineColor: theme.branding,
-                  }
-                : styles.tokenCard
-            }
+            accessibilityState={{
+              selected,
+              busy: !isRolloutFinished,
+              disabled: !isRolloutFinished,
+            }}
+            style={styles.tokenCard}
           >
             <TokenListItemContent
+              key={fontScale}
+              fontScale={fontScale}
               token={token}
+              refreshFailed={refreshFailed}
               pollOnly={pollOnly}
               selected={selected}
             />
@@ -204,186 +200,108 @@ export const TokenListItem = memo(function TokenListItem({
 });
 
 const TokenListItemContent = memo(function TokenListItemContent({
+  fontScale,
   token,
+  refreshFailed,
   pollOnly,
   selected,
 }: {
+  fontScale: number;
   selected?: boolean;
   token: PushToken;
   pollOnly: boolean;
+  refreshFailed: boolean;
 }) {
   const { t } = useLingui();
   const theme = useTheme();
-  const colorScheme = useColorScheme();
-  const blurTargetRef = useRef<ViewInstance | null>(null);
-  const backgroundColor =
-    selected && Platform.OS === "android"
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
+  const backgroundColor = selected
+    ? Platform.OS === "android"
       ? (Color.android.dynamic?.primaryContainer ?? theme.fill)
-      : theme.backgroundSecondary;
-  const successBarColor = theme.successBar;
-  const errorBarColor = theme.errorBar;
-
-  // Derive initial states from token
-  const isCompleted = token.rolloutState === PushTokenRolloutState.Completed;
-  const isRolloutFailed = PushTokenRolloutState.isFailed(token.rolloutState);
-  const isRefreshFailed =
-    token.lastRefreshResult?.status === PushTokenRefreshStatus.Failed;
-
-  const [showProgress, setShowProgress] = useState(!isCompleted);
-
-  // Shared values for animations
-  const progress = useSharedValue(
-    PushTokenRolloutState.getProgress(token.rolloutState),
-  );
-  const isFailed = useSharedValue(Number(isRolloutFailed));
-
-  // Animated styles for progress bar
-  const animatedStyles = useAnimatedStyle(() => ({
-    width: `${progress.value}%`,
-    backgroundColor: interpolateColor(
-      isFailed.value,
-      [0, 1],
-      [successBarColor, errorBarColor],
-    ),
+      : theme.fill
+    : theme.backgroundSecondary;
+  const failed = PushTokenRolloutState.isFailed(token.rolloutState);
+  const completed = token.rolloutState === PushTokenRolloutState.Completed;
+  const progress = PushTokenRolloutState.getProgress(token.rolloutState);
+  const progressStyle = useAnimatedStyle(() => ({
+    width: withTiming(`${progress}%`, { duration: 500 }),
   }));
 
-  // Memoized container style to avoid recreation on each render
-  const tokenContainerStyle = useMemo(
-    () => [styles.token, { backgroundColor }],
-    [backgroundColor],
-  );
-  useEffect(() => {
-    const targetProgress = PushTokenRolloutState.getProgress(
-      token.rolloutState,
-    );
-    const targetFailed = Number(
-      PushTokenRolloutState.isFailed(token.rolloutState),
-    );
-
-    progress.value = withTiming(targetProgress, timingConfig.progress);
-    isFailed.value = withTiming(targetFailed, timingConfig.failed);
-
-    if (token.rolloutState === PushTokenRolloutState.Completed) {
-      const timer = setTimeout(
-        () => setShowProgress(false),
-        PROGRESS_HIDE_DELAY,
-      );
-      return () => clearTimeout(timer);
-    }
-
-    setShowProgress(true);
-  }, [token.rolloutState, progress, isFailed]);
-
-  // Progress text based on rollout state
-  const progressText = isRolloutFailed ? t`Rollout Failed` : t`Rolling out...`;
   return (
-    <>
-      <BlurTargetView ref={blurTargetRef}>
-        {/* Keep the background in the native children captured by Android's blur. */}
-        <View collapsable={false} style={tokenContainerStyle}>
-          <TokenImage
-            imageUrl={token.imageUrl}
-            appearance={token.appearance}
-            label={token.label}
-            animated
-            size="small"
-          />
-          <View style={styles.tokenDetails}>
-            <View style={styles.titleRow}>
-              <ThemedText
-                fontSize={Typography.fontSize16}
-                numberOfLines={1}
-                style={styles.tokenLabel}
-              >
-                {token.label}
-              </ThemedText>
-              {pollOnly ? (
-                <View style={styles.pollOnlyIcon}>
-                  <PollOnlyIcon />
-                </View>
-              ) : null}
-              {isRefreshFailed ? (
-                <View
-                  accessibilityLabel={t`Refresh failed`}
-                  style={[
-                    styles.refreshBadge,
-                    { backgroundColor: errorBarColor },
-                  ]}
-                >
-                  <ThemedText
-                    themeColor="text"
-                    fontSize={Typography.fontSize10}
-                    fontWeight="bold"
-                  >
-                    !
-                  </ThemedText>
-                </View>
-              ) : null}
-            </View>
-            {token.issuer ? (
-              <ThemedText
-                fontSize={Typography.fontSize14}
-                fontWeight="medium"
-                themeColor="textSecondary"
-                numberOfLines={1}
-              >
-                {token.issuer}
-              </ThemedText>
-            ) : null}
-          </View>
-        </View>
-      </BlurTargetView>
-      {showProgress && (
-        <Animated.View
-          style={styles.progressBarOverlay}
-          role="progressbar"
-          entering={FadeIn}
-          exiting={FadeOut}
+    <View style={{ backgroundColor }}>
+      <View style={[styles.token, largeText && styles.wrappedToken]}>
+        <TokenImage
+          imageUrl={token.imageUrl}
+          appearance={token.appearance}
+          label={token.label}
+          animated
+          size="small"
+        />
+        {/* Wrap below the image when the remaining column is too narrow. */}
+        <View
+          style={[
+            styles.tokenDetails,
+            largeText && { flexBasis: 140 * fontScale },
+          ]}
         >
-          <BlurView
-            style={StyleSheet.absoluteFill}
-            intensity={20}
-            tint={colorScheme === "dark" ? "dark" : "light"}
-            blurTarget={blurTargetRef}
-            blurMethod="dimezisBlurView"
-          />
-          <Animated.View style={[styles.progressBar, animatedStyles]} />
-          <ThemedText style={styles.progressText}>{progressText}</ThemedText>
-        </Animated.View>
+          <View style={styles.titleRow}>
+            <ThemedText
+              fontSize={Typography.fontSize16}
+              style={styles.tokenLabel}
+            >
+              {token.label}
+            </ThemedText>
+            {pollOnly ? (
+              <View style={styles.statusIcon}>
+                <PollOnlyIcon />
+              </View>
+            ) : null}
+            {refreshFailed && (
+              <SymbolView
+                name={{ ios: "exclamationmark.circle.fill", android: "error" }}
+                size={largeText ? 22 : 16}
+                style={styles.statusIcon}
+                tintColor={theme.error}
+              />
+            )}
+          </View>
+          {token.issuer ? (
+            <ThemedText
+              fontSize={Typography.fontSize14}
+              fontWeight="medium"
+              themeColor="textSecondary"
+            >
+              {token.issuer}
+            </ThemedText>
+          ) : null}
+          {!completed && (
+            <ThemedText
+              fontSize={Typography.fontSize14}
+              themeColor={failed ? "errorBar" : "textSecondary"}
+            >
+              {failed ? t`Rollout Failed` : t`Rolling out...`}
+            </ThemedText>
+          )}
+        </View>
+      </View>
+      {!completed && (
+        <Animated.View
+          style={[
+            styles.progressBar,
+            { backgroundColor: failed ? theme.errorBar : theme.successBar },
+            progressStyle,
+          ]}
+        />
       )}
-    </>
+    </View>
   );
 });
 
 const styles = StyleSheet.create({
-  pollOnlyIcon: {
-    marginLeft: Spacing.xs,
-  },
   progressBar: {
-    flex: 1,
-    opacity: 0.6,
+    height: 4,
   },
-  progressBarOverlay: {
-    height: "100%",
-    position: "absolute",
-    width: "100%",
-  },
-  progressText: {
-    alignSelf: "center",
-    fontWeight: "bold",
-    position: "absolute",
-    top: Spacing.xl,
-    zIndex: 2,
-  },
-  refreshBadge: {
-    alignItems: "center",
-    borderRadius: Radii.md,
-    height: 18,
-    justifyContent: "center",
-    marginLeft: Spacing.xs,
-    width: 18,
-  },
-  selectedCard: { outlineWidth: 2 },
+  statusIcon: { marginLeft: Spacing.xs },
   titleRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -391,8 +309,9 @@ const styles = StyleSheet.create({
   token: {
     alignItems: "center",
     flexDirection: "row",
-    height: 70,
+    minHeight: 70,
     padding: Spacing.md,
+    rowGap: Spacing.sm,
   },
   tokenCard: {
     borderRadius: Radii.xl,
@@ -400,11 +319,14 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   tokenDetails: {
-    flex: 1,
+    flexBasis: 0,
+    flexGrow: 1,
     gap: Spacing.xxs,
     justifyContent: "center",
+    maxWidth: "100%",
   },
   tokenLabel: {
     flexShrink: 1,
   },
+  wrappedToken: { flexWrap: "wrap", paddingHorizontal: Spacing.sm },
 });

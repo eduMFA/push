@@ -1,4 +1,10 @@
-import { Radii, Spacing, Typography } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  Radii,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useTheme } from "@/hooks/use-theme";
 import { usePushRequestStore } from "@/stores/push-request";
 import { useTokenStore } from "@/stores/token";
@@ -13,6 +19,7 @@ import { useLingui } from "@lingui/react/macro";
 import { BlurView } from "expo-blur";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   AppState,
   Modal,
   Platform,
@@ -20,6 +27,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type ViewInstance,
   useColorScheme,
   useWindowDimensions,
 } from "react-native";
@@ -28,7 +36,6 @@ import Animated, {
   FadeIn,
   FadeOut,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -54,6 +61,10 @@ export function PushRequestPopup({
     null,
   );
   const colorScheme = useColorScheme();
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
+  const { reduceTransparency } = useAccessibility();
+  const theme = useTheme();
   const { updatePushRequestStatus } = usePushRequestStore();
   const pendingRequests = requests.filter(
     (request) => request.status === PushRequestStatus.Pending,
@@ -102,14 +113,26 @@ export function PushRequestPopup({
       statusBarTranslucent
       onRequestClose={handleDismiss}
     >
-      <SafeAreaView style={styles.container}>
-        <AnimatedBlurView
-          style={StyleSheet.absoluteFill}
-          intensity={55}
-          tint={colorScheme === "dark" ? "dark" : "light"}
-          entering={FadeIn.duration(250)}
-          exiting={FadeOut.duration(200)}
-        />
+      <SafeAreaView
+        accessibilityViewIsModal
+        style={[styles.container, largeText && styles.smallGutters]}
+      >
+        {reduceTransparency ? (
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: theme.backgroundSecondary },
+            ]}
+          />
+        ) : (
+          <AnimatedBlurView
+            style={StyleSheet.absoluteFill}
+            intensity={55}
+            tint={colorScheme === "dark" ? "dark" : "light"}
+            entering={FadeIn.duration(250)}
+            exiting={FadeOut.duration(200)}
+          />
+        )}
         <PopupCard
           request={currentRequest}
           totalPending={pendingRequests.length}
@@ -136,12 +159,15 @@ function PopupCard({
 }: PopupCardProps) {
   const { t } = useLingui();
   const theme = useTheme();
+  const { reduceMotion, screenReader } = useAccessibility();
+  const heading = useRef<ViewInstance>(null);
 
-  const compact = useWindowDimensions().height < 540;
+  const { fontScale, height } = useWindowDimensions();
+  const compact = height < 540 || fontScale > MAX_INLINE_FONT_SCALE;
   const token = useTokenStore((state) =>
     state.tokens.find((candidate) => candidate.id === request.serial),
   );
-  const scale = useSharedValue(0.96);
+  const scale = useSharedValue(reduceMotion ? 1 : 0.96);
 
   useEffect(() => {
     scale.value = withTiming(1, {
@@ -176,6 +202,7 @@ function PopupCard({
     <Animated.View
       style={[
         styles.popup,
+        fontScale > MAX_INLINE_FONT_SCALE && styles.widePopup,
         {
           backgroundColor: theme.background,
           borderColor: theme.border,
@@ -186,6 +213,7 @@ function PopupCard({
       exiting={FadeOut.duration(200)}
     >
       <ScrollView
+        key={request.id}
         contentInsetAdjustmentBehavior="automatic"
         bounces={false}
         contentContainerStyle={[
@@ -204,7 +232,20 @@ function PopupCard({
           />
         )}
 
-        <View style={styles.heading}>
+        <View
+          accessible
+          accessibilityRole="header"
+          ref={heading}
+          onLayout={() => {
+            if (screenReader && heading.current) {
+              AccessibilityInfo.sendAccessibilityEvent(
+                heading.current,
+                "focus",
+              );
+            }
+          }}
+          style={styles.heading}
+        >
           <ThemedText
             fontSize={Typography.fontSize24}
             fontWeight="bold"
@@ -253,7 +294,6 @@ function PopupCard({
               <ThemedText
                 fontSize={Typography.fontSize12}
                 themeColor="textSecondary"
-                numberOfLines={2}
               >
                 {context.join(" · ")}
               </ThemedText>
@@ -308,7 +348,7 @@ function PopupCard({
 
 function RequestExpiryProgress({ deadline }: { deadline: number }) {
   const { t } = useLingui();
-  const reduceMotion = useReducedMotion();
+  const { reduceMotion } = useAccessibility();
   const useNativeTimer =
     Platform.OS === "ios" && !reduceMotion && Number.isFinite(deadline);
   const [secondsLeft, setSecondsLeft] = useState(() =>
@@ -376,10 +416,21 @@ function RequestExpiryProgress({ deadline }: { deadline: number }) {
       accessibilityLabel={t`Time remaining`}
       accessibilityValue={{ text: `${minutes}:${seconds}` }}
     >
-      <RequestProgressBar
-        progress={progress}
-        timerDeadline={useNativeTimer ? deadline : undefined}
-      />
+      {reduceMotion && (
+        <ThemedText
+          themeColor="textSecondary"
+          fontSize={Typography.fontSize14}
+          style={styles.timer}
+        >
+          {t`Time remaining`} {minutes}:{seconds}
+        </ThemedText>
+      )}
+      <View aria-hidden>
+        <RequestProgressBar
+          progress={progress}
+          timerDeadline={useNativeTimer ? deadline : undefined}
+        />
+      </View>
     </View>
   );
 }
@@ -404,6 +455,7 @@ function ActionButton({
   disabled: boolean;
 }) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const pressScale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pressScale.value }],
@@ -413,12 +465,14 @@ function ActionButton({
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ busy: disabled, disabled }}
       style={[
         styles.button,
         {
           backgroundColor: theme.fill,
           borderColor: theme.border,
         },
+        fontScale > MAX_INLINE_FONT_SCALE && styles.fullWidthButton,
         animatedStyle,
         disabled && styles.buttonDisabled,
       ]}
@@ -444,14 +498,17 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     borderRadius: Radii.lg,
     borderWidth: 1,
-    flex: 1,
+    flexBasis: 0,
+    flexGrow: 1,
     justifyContent: "center",
+    maxWidth: "100%",
     minHeight: 52,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
   },
   buttonContainer: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: Spacing.md,
   },
   buttonDisabled: {
@@ -467,6 +524,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: Spacing.xl,
   },
+  fullWidthButton: { flexBasis: "100%" },
   guidance: {
     borderCurve: "continuous",
     borderLeftWidth: 3,
@@ -502,4 +560,10 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
     padding: Spacing.lg,
   },
+  smallGutters: { padding: Spacing.sm },
+  timer: {
+    marginBottom: Spacing.xs,
+    textAlign: "center",
+  },
+  widePopup: { maxWidth: 620 },
 });

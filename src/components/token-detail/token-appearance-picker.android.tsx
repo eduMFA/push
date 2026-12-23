@@ -1,4 +1,4 @@
-import { Spacing } from "@/constants/theme";
+import { MAX_SEGMENTED_FONT_SCALE, Spacing } from "@/constants/theme";
 import { tokenColors } from "@/constants/token-appearance";
 import { useTheme } from "@/hooks/use-theme";
 import AccountBalanceSymbol from "@expo/material-symbols/account_balance.xml";
@@ -16,6 +16,7 @@ import {
   FlowRow,
   Host,
   Icon,
+  RadioButton,
   Row,
   SegmentedButton,
   SingleChoiceSegmentedButtonRow,
@@ -24,6 +25,7 @@ import {
 import {
   background,
   clip,
+  defaultMinSize,
   fillMaxSize,
   fillMaxWidth,
   height,
@@ -36,7 +38,11 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { useLingui } from "@lingui/react/macro";
-import type { ColorValue, ImageSourcePropType } from "react-native";
+import {
+  useWindowDimensions,
+  type ColorValue,
+  type ImageSourcePropType,
+} from "react-native";
 import {
   type TokenAppearancePickerProps,
   useTokenAppearanceOptions,
@@ -64,14 +70,10 @@ function SectionHeading({
   valueColor: ColorValue;
 }) {
   return (
-    <Row
-      horizontalArrangement="spaceBetween"
-      verticalAlignment="center"
-      modifiers={[fillMaxWidth()]}
-    >
+    <FlowRow horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
       <Text style={sectionHeading}>{label}</Text>
       <Text color={valueColor}>{value}</Text>
-    </Row>
+    </FlowRow>
   );
 }
 
@@ -140,6 +142,7 @@ export function TokenAppearancePicker({
   const theme = useTheme();
   const { modes, colors, icons } = useTokenAppearanceOptions(hasImage);
   const { type, color, icon } = appearance;
+  const { fontScale } = useWindowDimensions();
 
   const iconButtons = icons.map(({ value, label }) => (
     <ArtworkButton
@@ -162,21 +165,45 @@ export function TokenAppearancePicker({
         verticalArrangement={{ spacedBy: Spacing.md }}
         modifiers={[fillMaxWidth()]}
       >
-        <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
-          {modes.map(({ value, label }) => (
-            <SegmentedButton
-              key={value}
-              // Keep room for the checkmark when a segment becomes selected.
-              modifiers={[weight(label.length + 8)]}
-              selected={value === type}
-              onClick={() => onChange({ ...appearance, type: value })}
-            >
-              <SegmentedButton.Label>
-                <Text>{label}</Text>
-              </SegmentedButton.Label>
-            </SegmentedButton>
-          ))}
-        </SingleChoiceSegmentedButtonRow>
+        {fontScale > MAX_SEGMENTED_FONT_SCALE ? (
+          <Column modifiers={[fillMaxWidth(), selectableGroup()]}>
+            {modes.map(({ value, label }) => (
+              <Row
+                key={value}
+                verticalAlignment="center"
+                horizontalArrangement={{ spacedBy: Spacing.md }}
+                modifiers={[
+                  fillMaxWidth(),
+                  defaultMinSize({ minHeight: 48 }),
+                  selectable(
+                    value === type,
+                    () => onChange({ ...appearance, type: value }),
+                    "radioButton",
+                  ),
+                ]}
+              >
+                <RadioButton selected={value === type} />
+                <Text modifiers={[weight(1)]}>{label}</Text>
+              </Row>
+            ))}
+          </Column>
+        ) : (
+          <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
+            {modes.map(({ value, label }) => (
+              <SegmentedButton
+                key={value}
+                // Keep room for the checkmark when a segment becomes selected.
+                modifiers={[weight(label.length + 8)]}
+                selected={value === type}
+                onClick={() => onChange({ ...appearance, type: value })}
+              >
+                <SegmentedButton.Label>
+                  <Text>{label}</Text>
+                </SegmentedButton.Label>
+              </SegmentedButton>
+            ))}
+          </SingleChoiceSegmentedButtonRow>
+        )}
         {type !== "image" && (
           <Column verticalArrangement={{ spacedBy: Spacing.xs }}>
             <SectionHeading

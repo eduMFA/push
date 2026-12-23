@@ -2,10 +2,15 @@ import { NotificationHandler } from "@/components/notification-handler";
 import { OnboardingSequence } from "@/components/onboarding-sequence";
 import { ThemedText } from "@/components/themed-text";
 import {
-  supportsAdaptiveSplitView,
+  canUseSplitView,
+  MAX_INLINE_FONT_SCALE,
   Typography,
   useInterFonts,
 } from "@/constants/theme";
+import {
+  AccessibilityProvider,
+  useAccessibility,
+} from "@/hooks/use-accessibility";
 import {
   syncCurrentFcmRegistration,
   useChallengePolling,
@@ -23,13 +28,14 @@ import { I18nProvider } from "@lingui/react";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Linking from "expo-linking";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   Appearance,
   AppState,
   Platform,
   StatusBar,
   useColorScheme,
+  useWindowDimensions,
 } from "react-native";
 
 activateCurrentLocale();
@@ -49,7 +55,9 @@ function RootLayout() {
   return (
     <I18nProvider i18n={i18n}>
       <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-        <RootLayoutContent />
+        <AccessibilityProvider>
+          <RootLayoutContent />
+        </AccessibilityProvider>
       </ThemeProvider>
     </I18nProvider>
   );
@@ -126,9 +134,9 @@ function RootLayoutContent() {
   );
   const themePreference = useSettingsStore((state) => state.themePreference);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     Appearance.setColorScheme(
-      themePreference === "automatic" ? "unspecified" : themePreference,
+      themePreference === "automatic" ? "auto" : themePreference,
     );
   }, [themePreference]);
 
@@ -149,6 +157,9 @@ function RootLayoutContent() {
 }
 
 function AppStack() {
+  const { width, fontScale } = useWindowDimensions();
+  const supportsAdaptiveSplitView = canUseSplitView(width);
+  const { reduceMotion, reduceTransparency } = useAccessibility();
   const theme = useTheme();
   const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
   const glass = isLiquidGlassAvailable();
@@ -156,7 +167,10 @@ function AppStack() {
   const modalOptions = {
     title: "",
     headerTransparent: isIos,
-    contentStyle: { backgroundColor: glass ? "transparent" : theme.background },
+    contentStyle: {
+      backgroundColor:
+        glass && !reduceTransparency ? "transparent" : theme.background,
+    },
   };
   const sheetOptions = {
     ...modalOptions,
@@ -171,14 +185,17 @@ function AppStack() {
   return (
     <>
       <Stack
-        screenOptions={
-          process.env.EXPO_OS === "android"
-            ? {
-                contentStyle: { backgroundColor: theme.background },
-                headerStyle: { backgroundColor: theme.background },
-              }
-            : undefined
-        }
+        screenOptions={{
+          ...(Platform.OS === "ios" &&
+            fontScale > MAX_INLINE_FONT_SCALE && {
+              headerBackButtonDisplayMode: "minimal",
+            }),
+          ...(reduceMotion && { animation: "none" }),
+          ...(process.env.EXPO_OS === "android" && {
+            contentStyle: { backgroundColor: theme.background },
+            headerStyle: { backgroundColor: theme.background },
+          }),
+        }}
       >
         <Stack.Screen
           name="index"

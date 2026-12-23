@@ -1,11 +1,9 @@
 import { ThemedText } from "@/components/themed-text";
 import { Radii, Spacing, StaticColors, Typography } from "@/constants/theme";
 import { Trans } from "@lingui/react/macro";
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-const scanHintBackgroundColor = "rgba(0, 0, 0, 0.62)";
 const scanOverlayBackgroundColor = "rgba(0, 0, 0, 0.34)";
 const scanWindowBorderColor = "rgba(255, 255, 255, 0.38)";
 const scanWindowBackgroundColor = "rgba(0, 0, 0, 0.08)";
@@ -30,33 +28,16 @@ export function ScannerOverlay() {
           <View style={[styles.scanCorner, styles.scanCornerBottomRight]} />
         </View>
       </View>
-      {isLiquidGlassAvailable() ? (
-        <GlassView
-          colorScheme="dark"
-          glassEffectStyle="regular"
-          style={styles.scanHint}
-          tintColor="rgba(0, 0, 0, 0.35)"
+      <View style={styles.scanHint}>
+        <ThemedText
+          fontSize={Typography.fontSize14}
+          fontWeight="semiBold"
+          style={styles.scanHintText}
         >
-          <ScanHintText />
-        </GlassView>
-      ) : (
-        <View style={[styles.scanHint, styles.scanHintFallback]}>
-          <ScanHintText />
-        </View>
-      )}
+          <Trans>Place the QR code inside the frame</Trans>
+        </ThemedText>
+      </View>
     </View>
-  );
-}
-
-function ScanHintText() {
-  return (
-    <ThemedText
-      fontSize={Typography.fontSize14}
-      fontWeight="semiBold"
-      style={styles.scanHintText}
-    >
-      <Trans>Place the QR code inside the frame</Trans>
-    </ThemedText>
   );
 }
 
@@ -65,6 +46,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
     justifyContent: "center",
+    minHeight: 180,
     width: "100%",
   },
   scanCorner: {
@@ -112,28 +94,22 @@ const styles = StyleSheet.create({
   scanHint: {
     alignItems: "center",
     alignSelf: "stretch",
-    borderRadius: Radii.pill,
+    backgroundColor: StaticColors.black,
+    borderRadius: Radii.lg,
     marginBottom: Spacing.lg,
     marginHorizontal: Spacing.xl,
     minHeight: 34,
     paddingHorizontal: Spacing.md,
-  },
-  scanHintFallback: {
-    backgroundColor: scanHintBackgroundColor,
+    paddingVertical: Spacing.sm,
   },
   scanHintText: {
     color: StaticColors.white,
-    lineHeight: 34,
     textAlign: "center",
   },
   scanOverlay: {
     alignItems: "center",
-    bottom: 0,
+    flexGrow: 1,
     justifyContent: "center",
-    left: 0,
-    position: "absolute",
-    right: 0,
-    top: 0,
   },
   scanWindow: {
     backgroundColor: scanWindowBackgroundColor,

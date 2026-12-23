@@ -50,7 +50,7 @@ export const ActivityRow = memo(function ActivityRow({
   });
 
   return (
-    <View style={styles.activityRow}>
+    <View accessible style={styles.activityRow}>
       <View style={[styles.activityDot, { backgroundColor: event.color }]} />
       <View style={styles.activityContent}>
         <ThemedText fontSize={Typography.fontSize14} fontWeight="semiBold">
@@ -60,7 +60,6 @@ export const ActivityRow = memo(function ActivityRow({
           <ThemedText
             themeColor="textSecondary"
             fontSize={Typography.fontSize12}
-            numberOfLines={1}
           >
             {activity.title}
           </ThemedText>

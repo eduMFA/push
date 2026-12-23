@@ -12,17 +12,21 @@ beforeEach(async () => {
     crashReportsEnabled: false,
     hapticsEnabled: true,
     hasCompletedOnboarding: false,
+    onboardingStep: "welcome",
     hasDeregisteredPush: false,
     hasRequestedNotificationPermissions: false,
     hasHydrated: true,
     pushNotificationsEnabled: true,
+    showRefreshButton: false,
     themePreference: "automatic",
   });
 });
 test("updates onboarding and theme preferences", () => {
   const store = useSettingsStore.getState();
+  store.setOnboardingStep("privacy");
   store.completeOnboarding();
   expect(useSettingsStore.getState().hasCompletedOnboarding).toBe(true);
+  expect(useSettingsStore.getState().onboardingStep).toBe("welcome");
   store.resetOnboarding();
   expect(useSettingsStore.getState().hasCompletedOnboarding).toBe(false);
   store.setThemePreference("dark");
@@ -42,9 +46,12 @@ test("applies crash reporting consent and haptic preference", () => {
   expect(useSettingsStore.getState().hapticsEnabled).toBe(false);
 });
 test("rehydration restores preferences and initializes integrations", async () => {
+  useSettingsStore.getState().setOnboardingStep("notifications");
   useSettingsStore.getState().setCrashReportsEnabled(true);
   useSettingsStore.getState().setHapticsEnabled(false);
   useSettingsStore.getState().setPushNotificationsEnabled(false);
+  expect(useSettingsStore.getState().showRefreshButton).toBe(false);
+  useSettingsStore.getState().setShowRefreshButton(true);
   useSettingsStore.setState({
     hasDeregisteredPush: true,
     hasRequestedNotificationPermissions: true,
@@ -52,12 +59,14 @@ test("rehydration restores preferences and initializes integrations", async () =
   const storage = useSettingsStore.persist.getOptions().storage;
   const snapshot = await storage?.getItem("settings-storage");
   expect(snapshot?.state).toEqual({
+    onboardingStep: "notifications",
     crashReportsEnabled: true,
     hapticsEnabled: false,
     hasCompletedOnboarding: false,
     hasDeregisteredPush: true,
     hasRequestedNotificationPermissions: true,
     pushNotificationsEnabled: false,
+    showRefreshButton: true,
     themePreference: "automatic",
   });
   await useSettingsStore.persist.rehydrate();

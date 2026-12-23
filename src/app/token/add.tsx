@@ -4,16 +4,18 @@ import { CameraPermissionSplash } from "@/components/token-add/camera-permission
 import QRCodeScanner from "@/components/token-add/qr-code-scanner";
 import { UploadQRCodeButton } from "@/components/token-add/upload-qr-code-button";
 import {
+  MAX_INLINE_FONT_SCALE,
   getResponsiveScale,
   Radii,
   readableContent,
   Spacing,
   Typography,
 } from "@/constants/theme";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useHandleTokenUri } from "@/hooks/use-handle-token-uri";
 import { useTheme } from "@/hooks/use-theme";
 import ArrowBackSymbol from "@expo/material-symbols/arrow_back.xml";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import * as Camera from "expo-camera";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Stack, useRouter } from "expo-router";
@@ -34,12 +36,14 @@ import {
 
 export default function AddToken() {
   const router = useRouter();
+  const { t } = useLingui();
+  const { reduceTransparency } = useAccessibility();
   const handleTokenUri = useHandleTokenUri();
   const [permission, requestPermission, getPermission] =
     Camera.useCameraPermissions({});
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
   const theme = useTheme();
-  const { height, width } = useWindowDimensions();
+  const { fontScale, height, width } = useWindowDimensions();
   const { bottom, top, left, right } = useSafeAreaInsets();
   const [contentSize, setContentSize] = useState({
     height: height - top - bottom,
@@ -49,7 +53,10 @@ export default function AddToken() {
   const uploadButtonSize =
     layoutScale < 0.95 || contentSize.width >= 600 ? "compact" : "expanded";
   const shortSheet = contentSize.height < 520;
-  const sideBySide = shortSheet && contentSize.width - left - right >= 560;
+  const sideBySide =
+    shortSheet &&
+    contentSize.width - left - right >= 560 &&
+    fontScale <= MAX_INLINE_FONT_SCALE;
   const contentGap = shortSheet
     ? Spacing.sm
     : Spacing.lg + Spacing.sm * layoutScale;
@@ -118,8 +125,9 @@ export default function AddToken() {
     <View collapsable={false}>
       <ThemedText
         fontWeight="bold"
+        dynamicTypeRamp="title1"
         fontSize={Typography.fontSize28 * layoutScale}
-        maxFontSizeMultiplier={1.15}
+        accessibilityRole="header"
         style={styles.title}
       >
         <Trans>Pair new Push Token</Trans>
@@ -142,6 +150,7 @@ export default function AddToken() {
         contentContainerStyle={[
           readableContent,
           styles.container,
+          fontScale > MAX_INLINE_FONT_SCALE && styles.smallGutters,
           sideBySide && styles.columns,
           {
             gap: sideBySide ? Spacing.xl : contentGap,
@@ -150,7 +159,7 @@ export default function AddToken() {
         ]}
       >
         {!sideBySide && title}
-        <View style={styles.scanner}>
+        <View style={[styles.scanner, sideBySide && styles.scannerColumn]}>
           {shouldShowPermissionSplash ? (
             <CameraPermissionSplash
               disabled={isRequestingPermission}
@@ -177,7 +186,6 @@ export default function AddToken() {
                 themeColor="textSecondary"
                 fontSize={Typography.fontSize16 * layoutScale}
                 fontWeight="bold"
-                maxFontSizeMultiplier={1.15}
               >
                 <Trans>OR</Trans>
               </ThemedText>
@@ -200,6 +208,7 @@ export default function AddToken() {
       <Stack.Header style={headerStyle} />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
+          accessibilityLabel={t`Close`}
           icon={process.env.EXPO_OS === "ios" ? "xmark" : ArrowBackSymbol}
           onPress={() => router.back()}
         />
@@ -207,7 +216,11 @@ export default function AddToken() {
       <ThemedView
         onLayout={handleContentLayout}
         style={styles.sheet}
-        type={isLiquidGlassAvailable() ? "transparent" : "background"}
+        type={
+          isLiquidGlassAvailable() && !reduceTransparency
+            ? "transparent"
+            : "background"
+        }
       >
         {content}
       </ThemedView>
@@ -228,14 +241,16 @@ const styles = StyleSheet.create({
   },
   scanner: {
     borderRadius: Radii.xl,
-    flex: 1,
+    flexGrow: 1,
     minHeight: 248,
     overflow: "hidden",
     width: "100%",
   },
+  scannerColumn: { flexBasis: 0 },
   sheet: {
     flex: 1,
   },
+  smallGutters: { paddingHorizontal: Spacing.md },
   splitter: {
     alignItems: "center",
     flexDirection: "row",

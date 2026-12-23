@@ -1,12 +1,24 @@
+import { SymbolView } from "@/components/symbol-view";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Radii, readableContent, Spacing, Typography } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  Radii,
+  readableContent,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
 import { OPEN_SOURCE_LICENSES } from "@/generated/open-source-licenses";
 import { useTheme } from "@/hooks/use-theme";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Stack, useRouter } from "expo-router";
-import { SymbolView } from "expo-symbols";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function LicensesScreen() {
@@ -15,6 +27,8 @@ export default function LicensesScreen() {
   const { t } = useLingui();
   const { bottom, left, right } = useSafeAreaInsets();
   const licenseCount = OPEN_SOURCE_LICENSES.length;
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
 
   return (
     <>
@@ -49,6 +63,9 @@ export default function LicensesScreen() {
             ]}
           >
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.name}
+              accessibilityValue={{ text: `${item.version}, ${item.license}` }}
               onPress={() => {
                 router.navigate({
                   pathname: "/settings/license",
@@ -57,25 +74,26 @@ export default function LicensesScreen() {
               }}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >
-              <View style={styles.name}>
-                <ThemedText>{item.name}</ThemedText>
-                <ThemedText
-                  fontSize={Typography.fontSize12}
-                  themeColor="textSecondary"
-                >
-                  {item.version}
-                </ThemedText>
-              </View>
-              <View style={styles.detail}>
+              <View style={[styles.info, !largeText && styles.inline]}>
+                <View style={styles.name}>
+                  <ThemedText>{item.name}</ThemedText>
+                  <ThemedText
+                    fontSize={Typography.fontSize12}
+                    themeColor="textSecondary"
+                  >
+                    {item.version}
+                  </ThemedText>
+                </View>
                 <ThemedText
                   fontSize={Typography.fontSize14}
+                  style={!largeText && styles.detail}
                   themeColor="textSecondary"
                 >
                   {item.license}
                 </ThemedText>
               </View>
               <SymbolView
-                name="chevron.right"
+                name={{ android: "chevron_right", ios: "chevron.right" }}
                 size={14}
                 tintColor={theme.textSecondary}
               />
@@ -93,7 +111,6 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
   },
   detail: {
-    alignItems: "flex-end",
     maxWidth: "45%",
   },
   divider: {
@@ -104,6 +121,15 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radii.xl,
     borderTopRightRadius: Radii.xl,
   },
+  info: {
+    flex: 1,
+    gap: Spacing.xxs,
+  },
+  inline: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
   intro: {
     paddingBottom: Spacing.lg,
   },
@@ -112,7 +138,8 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: Radii.xl,
   },
   name: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     gap: Spacing.xxs,
   },
   pressed: {

@@ -1,11 +1,16 @@
 import { ThemedText } from "@/components/themed-text";
-import { Spacing, StaticColors, Typography } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  Spacing,
+  StaticColors,
+  Typography,
+} from "@/constants/theme";
 import { Button, Host, Row, Spacer, Text } from "@expo/ui";
-import { height as composeHeight } from "@expo/ui/jetpack-compose/modifiers";
+import { defaultMinSize } from "@expo/ui/jetpack-compose/modifiers";
 import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { QRCodeViewfinderIcon } from "./qr-code-viewfinder-icon";
 
 const ANDROID_TEXT_STYLE = Platform.select({
@@ -20,6 +25,7 @@ export function CameraPermissionDenied({
   onOpenSettings,
 }: CameraPermissionDeniedProps) {
   const { t } = useLingui();
+  const largeText = useWindowDimensions().fontScale > MAX_INLINE_FONT_SCALE;
 
   return (
     <View style={styles.permissionContainer}>
@@ -27,6 +33,7 @@ export function CameraPermissionDenied({
         <QRCodeViewfinderIcon />
       </View>
       <ThemedText
+        accessibilityRole="header"
         style={styles.permissionText}
         fontWeight="bold"
         fontSize={Typography.fontSize18}
@@ -39,21 +46,19 @@ export function CameraPermissionDenied({
       >
         <Trans>Enable camera access in Settings to scan QR codes.</Trans>
       </ThemedText>
-      <View style={styles.permissionButtonWrapper}>
-        <Host matchContents={{ vertical: true }}>
+      <View style={[styles.permissionButtonWrapper, largeText && styles.wide]}>
+        <Host matchContents={{ vertical: true }} colorScheme="dark">
           <Button
             onPress={onOpenSettings}
             modifiers={[
-              controlSize("large"),
+              controlSize(largeText ? "regular" : "large"),
               buttonStyle(isLiquidGlassAvailable() ? "glass" : "bordered"),
-              composeHeight(44),
+              defaultMinSize({ minHeight: 48 }),
             ]}
           >
             <Row alignment="center" spacing={6}>
               <Spacer flexible />
-              <Text numberOfLines={1} textStyle={ANDROID_TEXT_STYLE}>
-                {t`Open Settings`}
-              </Text>
+              <Text textStyle={ANDROID_TEXT_STYLE}>{t`Open Settings`}</Text>
               <Spacer flexible />
             </Row>
           </Button>
@@ -72,14 +77,16 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   permissionButtonWrapper: {
+    maxWidth: "100%",
     width: 240,
   },
   permissionContainer: {
     alignItems: "center",
     backgroundColor: StaticColors.black,
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   permissionIcon: {
     marginBottom: Spacing.md,
@@ -89,4 +96,5 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     textAlign: "center",
   },
+  wide: { width: "100%" },
 });

@@ -1,5 +1,4 @@
 import { StatusCard } from "@/components/status-card";
-import { ONBOARDING_MAX_FONT_SIZE_MULTIPLIER } from "@/constants/onboarding";
 import { Spacing } from "@/constants/theme";
 import type {
   PushNotificationCapability,
@@ -88,7 +87,6 @@ export function NotificationStepActions({
               : t`This device can't receive push notifications. Open eduMFA Push when signing in, or pull down to check for requests.`
           }
           icon={{ ios: "arrow.down.circle.fill", android: "refresh" }}
-          maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
           scale={scale}
           title={
             pushCapability === "ios-simulator"
@@ -137,7 +135,6 @@ export function NotificationStepActions({
           description={t`Notifications couldn't be set up. Check your connection and device settings, then try again. You can still open the app to check for requests.`}
           variant="danger"
           scale={scale}
-          maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
         />
         <ActionButton
           accentColor={accentColor}
@@ -162,7 +159,6 @@ export function NotificationStepActions({
       <View style={styles.buttonStack}>
         <StatusCard
           description={t`You’re ready to receive and approve sign-in requests.`}
-          maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
           title={t`Notifications are enabled`}
           variant="success"
           scale={scale}
@@ -183,7 +179,6 @@ export function NotificationStepActions({
       <View style={styles.buttonStack}>
         <StatusCard
           description={t`Turn on notifications in Settings so you can respond when a request arrives.`}
-          maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
           title={t`Sign-in requests may go unnoticed`}
           variant="error"
           scale={scale}
@@ -246,7 +241,6 @@ export function CrashReportsStepActions({
         description={t`Help improve reliability by sharing crash and error reports. They never include token secrets, passwords, or institution names.`}
         icon={{ ios: "hand.raised.fill", android: "privacy_tip" }}
         iconPlacement="side"
-        maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
         title={t`Anonymous reports`}
         variant="neutral"
         scale={scale}
