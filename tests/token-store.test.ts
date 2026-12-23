@@ -1,10 +1,19 @@
+import {
+  ChallengePollingNetworkError,
+  ChallengePollingServerError,
+} from "@/errors/challenge-polling";
 import { useTokenStore } from "@/stores/token";
 import { useActivityStore } from "@/stores/activity";
 import { ActivityType } from "@/types/activity";
-import { PushTokenRolloutState } from "@/types/token";
+import {
+  PushTokenRefreshErrorType,
+  PushTokenRefreshStatus,
+  PushTokenRolloutState,
+} from "@/types/token";
 import { usePushRequestStore } from "@/stores/push-request";
 import { PushRequestStatus } from "@/types/push-request";
 import {
+  deleteTokenPrivateKey,
   isTokenRollingOut,
   performTokenRollout,
   startPendingRollouts,
@@ -13,6 +22,7 @@ import { parseTokenFromUri } from "@/utils/token";
 import { request, token } from "./fixtures";
 
 jest.mock("@/services/token-rollout", () => ({
+  deleteTokenPrivateKey: jest.fn(),
   isTokenRollingOut: jest.fn(),
   performTokenRollout: jest.fn(),
   startPendingRollouts: jest.fn(),
@@ -26,6 +36,43 @@ beforeEach(async () => {
   jest.mocked(performTokenRollout).mockResolvedValue({ success: true });
 });
 afterEach(() => jest.useRealTimers());
+
+test("enrollment starts once even if the same URI is delivered twice", () => {
+  const { enrollToken } = useTokenStore.getState();
+  const uri = `edumfa-push://token/Account?${new URLSearchParams({
+    v: "1",
+    serial: token.id,
+    url: token.callbackUrl,
+    enrollment_credential: token.enrollmentCredential,
+  })}`;
+  enrollToken(uri);
+  enrollToken(uri);
+  expect(useTokenStore.getState().tokens).toHaveLength(1);
+  expect(performTokenRollout).toHaveBeenCalledTimes(1);
+});
+
+test("retry uses the latest rollout state and leaves completed tokens alone", () => {
+  const { addToken, updateToken, retryRollout } = useTokenStore.getState();
+  addToken({
+    ...token,
+    rolloutState: PushTokenRolloutState.SendRSAPublicKeyFailed,
+  });
+  retryRollout(token.id);
+  expect(performTokenRollout).toHaveBeenCalledWith(token, updateToken);
+  updateToken(token.id, { rolloutState: PushTokenRolloutState.Completed });
+  retryRollout(token.id);
+  expect(performTokenRollout).toHaveBeenCalledTimes(1);
+});
+
+test("deletion clears the local record even if native key cleanup fails", async () => {
+  const { addToken, deleteToken } = useTokenStore.getState();
+  addToken({ ...token, publicKey: "key" });
+  jest.mocked(deleteTokenPrivateKey).mockRejectedValueOnce(new Error("gone"));
+  await deleteToken(token.id);
+  expect(deleteTokenPrivateKey).toHaveBeenCalledWith(token.id);
+  expect(useTokenStore.getState().tokens).toEqual([]);
+  await expect(deleteToken("missing")).rejects.toThrow("Token not found");
+});
 
 test("records enrollment state changes including retries and clears history on deletion", () => {
   useActivityStore.setState({ activities: [] });
@@ -72,6 +119,76 @@ test("adds unique tokens, updates only matching token, and removes tokens", () =
   expect(useTokenStore.getState().tokens.map((entry) => entry.id)).toEqual([
     "other",
   ]);
+});
+
+test("applies a poll in one update while preserving edits and ignoring removed tokens", () => {
+  const { addToken, applyPollingResults, updateToken, removeToken } =
+    useTokenStore.getState();
+  const enrolled = { ...token, rolloutState: PushTokenRolloutState.Completed };
+  addToken(enrolled);
+  addToken({ ...enrolled, id: "removed" });
+  addToken({ ...enrolled, id: "offline" });
+  const untouched = { ...token, id: "pending" };
+  addToken(untouched);
+  updateToken(token.id, { label: "Edited" });
+  removeToken("removed");
+  const imageUrl = "https://example.org/logo.png";
+  const onChange = jest.fn();
+  const unsubscribe = useTokenStore.subscribe(onChange);
+  try {
+    applyPollingResults([]);
+    applyPollingResults([
+      { tokenId: token.id, success: true, imageUrl },
+      { tokenId: "removed", success: true },
+      {
+        tokenId: "offline",
+        success: false,
+        error: new ChallengePollingNetworkError(new Error("offline")),
+      },
+    ]);
+  } finally {
+    unsubscribe();
+  }
+  expect(onChange).toHaveBeenCalledTimes(1);
+  const { tokens } = useTokenStore.getState();
+  expect(tokens).toMatchObject([
+    {
+      label: "Edited",
+      imageUrl,
+      appearance: { type: "image" },
+      lastRefreshResult: {
+        status: PushTokenRefreshStatus.Success,
+        timestamp: Date.now(),
+      },
+    },
+    {
+      id: "offline",
+      lastRefreshResult: {
+        status: PushTokenRefreshStatus.Failed,
+        timestamp: Date.now(),
+        error: "offline",
+        errorType: PushTokenRefreshErrorType.Network,
+      },
+    },
+    untouched,
+  ]);
+  expect(tokens[2]).toBe(untouched);
+});
+
+test.each([
+  [
+    new ChallengePollingServerError(500, "failed"),
+    PushTokenRefreshErrorType.Server,
+  ],
+  [new Error("signing"), PushTokenRefreshErrorType.Unknown],
+] as const)("classifies polling failure %p", (error, errorType) => {
+  const { addToken, applyPollingResults } = useTokenStore.getState();
+  addToken({ ...token, rolloutState: PushTokenRolloutState.Completed });
+  applyPollingResults([{ tokenId: token.id, success: false, error }]);
+  expect(useTokenStore.getState().tokens[0].lastRefreshResult).toMatchObject({
+    error: error.message,
+    errorType,
+  });
 });
 
 test.each([undefined, null])(

@@ -1,7 +1,7 @@
-import { useToken } from "@/hooks/use-token";
 import { useActivityStore } from "@/stores/activity";
 import { usePushRequestStore } from "@/stores/push-request";
 import { useSettingsStore } from "@/stores/settings";
+import { useTokenStore } from "@/stores/token";
 import { ActivityType } from "@/types/activity";
 import type { DevMenuSection } from "@/types/dev-menu";
 import { PushRequestStatus, type PushRequest } from "@/types/push-request";
@@ -45,8 +45,8 @@ function createSampleTokens(amount: number): PushToken[] {
 }
 
 export function useDevMenu(): DevMenuSection[] {
-  const { tokens, addToken, deleteToken, updateToken, rolloutToken } =
-    useToken();
+  const { tokens, addToken, deleteToken, updateToken, retryRollout } =
+    useTokenStore();
   const addPushRequest = usePushRequestStore((state) => state.addPushRequest);
   const clearPushRequests = usePushRequestStore(
     (state) => state.clearPushRequests,
@@ -86,7 +86,7 @@ export function useDevMenu(): DevMenuSection[] {
 
   const rolloutFirstToken = () => {
     if (token) {
-      rolloutToken(token.id);
+      retryRollout(token.id);
     }
   };
 

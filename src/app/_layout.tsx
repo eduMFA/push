@@ -6,16 +6,15 @@ import {
   Typography,
   useInterFonts,
 } from "@/constants/theme";
-import { useChallengePolling } from "@/hooks/use-challenge-polling";
+import {
+  syncCurrentFcmRegistration,
+  useChallengePolling,
+} from "@/hooks/use-challenge-polling";
 import { useHandleTokenUri } from "@/hooks/use-handle-token-uri";
 import { useTheme } from "@/hooks/use-theme";
+import { useNotificationStore } from "@/stores/notification";
 import { useSettingsStore } from "@/stores/settings";
 import { useTokenStore } from "@/stores/token";
-import {
-  getFcmRegistrationTarget,
-  useNotificationStore,
-} from "@/stores/notification";
-import { syncFcmRegistration } from "@/services/fcm-registration";
 import { activateCurrentLocale } from "@/utils/locale";
 import { withSentryRoot } from "@/utils/sentry";
 import { isTokenEnrollmentUri } from "@/utils/token";
@@ -56,49 +55,76 @@ function RootLayout() {
   );
 }
 
-function RootLayoutContent() {
-  const colorScheme = (useColorScheme() ?? "light") as "light" | "dark";
-  const appState = useRef(AppState.currentState);
-  const handledUrlsRef = useRef<Set<string>>(new Set());
-  const checkPermissions = useNotificationStore(
-    (state) => state.checkPermissions,
-  );
-  const initializeNotifications = useNotificationStore(
-    (state) => state.initialize,
-  );
-  const startPendingRollouts = useTokenStore(
-    (state) => state.startPendingRollouts,
-  );
-  const hasCompletedOnboarding = useSettingsStore(
-    (state) => state.hasCompletedOnboarding,
-  );
-  const hasHydratedSettings = useSettingsStore((state) => state.hasHydrated);
-  const themePreference = useSettingsStore((state) => state.themePreference);
+function useTokenSync(enabled: boolean) {
   const fcmToken = useNotificationStore((state) => state.fcmToken);
-  const pushNotificationsEnabled = useSettingsStore(
+  const pushEnabled = useSettingsStore(
     (state) => state.pushNotificationsEnabled,
   );
-  const fcmRegistrationTarget = pushNotificationsEnabled
-    ? (fcmToken ?? undefined)
-    : null;
   const tokens = useTokenStore((state) => state.tokens);
-  const handleTokenUri = useHandleTokenUri();
   const { pollChallenges } = useChallengePolling();
 
   useEffect(() => {
-    if (!hasHydratedSettings || !hasCompletedOnboarding) return;
-    void syncFcmRegistration(
-      () => useTokenStore.getState().tokens,
-      fcmRegistrationTarget,
-      useTokenStore.getState().updateToken,
-      () => getFcmRegistrationTarget() === fcmRegistrationTarget,
+    if (enabled) void syncCurrentFcmRegistration();
+  }, [enabled, fcmToken, pushEnabled, tokens]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const { initialize, checkPermissions } = useNotificationStore.getState();
+    void initialize();
+    useTokenStore.getState().startPendingRollouts();
+    void pollChallenges();
+
+    let previous = AppState.currentState;
+    const subscription = AppState.addEventListener("change", (next) => {
+      const wasInactive = previous === "inactive" || previous === "background";
+      if (wasInactive && next === "active") {
+        activateCurrentLocale();
+        void checkPermissions();
+        void pollChallenges();
+      }
+      previous = next;
+    });
+
+    return () => subscription.remove();
+  }, [enabled, pollChallenges]);
+}
+
+function useEnrollmentLinks(enabled: boolean) {
+  const handleTokenUri = useHandleTokenUri();
+  const handled = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const handleUrl = (url: string | null) => {
+      if (!url || handled.current.has(url) || !isTokenEnrollmentUri(url))
+        return;
+      handled.current.add(url);
+      void handleTokenUri(url);
+    };
+
+    let active = true;
+    void Linking.getInitialURL().then((url) => {
+      if (active) handleUrl(url);
+    });
+    const subscription = Linking.addEventListener("url", ({ url }) =>
+      handleUrl(url),
     );
-  }, [
-    hasHydratedSettings,
-    hasCompletedOnboarding,
-    fcmRegistrationTarget,
-    tokens,
-  ]);
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [enabled, handleTokenUri]);
+}
+
+function RootLayoutContent() {
+  const colorScheme = useColorScheme();
+  const hasHydrated = useSettingsStore((state) => state.hasHydrated);
+  const hasCompletedOnboarding = useSettingsStore(
+    (state) => state.hasCompletedOnboarding,
+  );
+  const themePreference = useSettingsStore((state) => state.themePreference);
 
   useEffect(() => {
     Appearance.setColorScheme(
@@ -106,99 +132,44 @@ function RootLayoutContent() {
     );
   }, [themePreference]);
 
-  const theme = useTheme();
-  const tabBarBackgroundColor = theme.background;
-  const statusBarStyle =
-    colorScheme === "dark" ? "light-content" : "dark-content";
+  const ready = hasHydrated && hasCompletedOnboarding;
+  useTokenSync(ready);
+  useEnrollmentLinks(ready);
 
-  useEffect(() => {
-    if (!hasHydratedSettings || !hasCompletedOnboarding) {
-      return;
-    }
-
-    void initializeNotifications();
-    startPendingRollouts();
-    void pollChallenges();
-  }, [
-    hasHydratedSettings,
-    hasCompletedOnboarding,
-    initializeNotifications,
-    startPendingRollouts,
-    pollChallenges,
-  ]);
-
-  useEffect(() => {
-    if (!hasCompletedOnboarding) {
-      return;
-    }
-
-    const subscription = AppState.addEventListener("change", (nextAppState) => {
-      const wasInactive =
-        appState.current === "inactive" || appState.current === "background";
-      if (wasInactive && nextAppState === "active") {
-        activateCurrentLocale();
-        checkPermissions();
-        pollChallenges();
-      }
-
-      appState.current = nextAppState;
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, [hasCompletedOnboarding, pollChallenges, checkPermissions]);
-
-  useEffect(() => {
-    if (!hasCompletedOnboarding) {
-      return;
-    }
-
-    const handleIncomingUrl = async (incomingUrl: string) => {
-      if (!isTokenEnrollmentUri(incomingUrl)) {
-        return;
-      }
-
-      if (handledUrlsRef.current.has(incomingUrl)) {
-        return;
-      }
-
-      handledUrlsRef.current.add(incomingUrl);
-
-      await handleTokenUri(incomingUrl);
-    };
-
-    Linking.getInitialURL().then((initialUrl) => {
-      if (initialUrl) {
-        handleIncomingUrl(initialUrl);
-      }
-    });
-
-    const subscription = Linking.addEventListener("url", (event) => {
-      handleIncomingUrl(event.url);
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, [handleTokenUri, hasCompletedOnboarding]);
-
-  if (!hasHydratedSettings) {
-    return null;
-  }
-
-  if (!hasCompletedOnboarding) {
-    return (
-      <>
-        <StatusBar barStyle={statusBarStyle} />
-        <OnboardingSequence />
-      </>
-    );
-  }
+  if (!hasHydrated) return null;
 
   return (
     <>
-      <StatusBar barStyle={statusBarStyle} />
+      <StatusBar
+        barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
+      />
+      {hasCompletedOnboarding ? <AppStack /> : <OnboardingSequence />}
+    </>
+  );
+}
+
+function AppStack() {
+  const theme = useTheme();
+  const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
+  const glass = isLiquidGlassAvailable();
+  const isIos = Platform.OS === "ios";
+  const modalOptions = {
+    title: "",
+    headerTransparent: isIos,
+    contentStyle: { backgroundColor: glass ? "transparent" : theme.background },
+  };
+  const sheetOptions = {
+    ...modalOptions,
+    headerShadowVisible: false,
+    presentation:
+      isIos && glass && !supportsAdaptiveSplitView ? "formSheet" : "modal",
+    sheetInitialDetentIndex: 0,
+    gestureEnabled: false,
+    headerBlurEffect: glass ? undefined : colorScheme,
+  } as const;
+
+  return (
+    <>
       <Stack
         screenOptions={
           process.env.EXPO_OS === "android"
@@ -225,89 +196,37 @@ function RootLayoutContent() {
           name="settings/index"
           options={{
             headerShadowVisible: false,
-            headerTransparent: Platform.OS === "ios",
+            headerTransparent: isIos,
             title: "Settings",
           }}
         />
         <Stack.Screen
           name="settings/licenses"
           options={{
-            headerTransparent: Platform.OS === "ios",
+            headerTransparent: isIos,
             title: "Open-source licenses",
           }}
         />
         <Stack.Screen
           name="settings/feedback"
-          options={{
-            headerShadowVisible: false,
-            headerTransparent: Platform.OS === "ios" ? true : false,
-            title: "",
-            presentation:
-              Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && !supportsAdaptiveSplitView
-                  ? "formSheet"
-                  : "modal"
-                : "modal",
-            sheetAllowedDetents: [1],
-            sheetInitialDetentIndex: 0,
-            gestureEnabled: false,
-            contentStyle: {
-              backgroundColor: isLiquidGlassAvailable()
-                ? "transparent"
-                : tabBarBackgroundColor,
-            },
-            headerBlurEffect: isLiquidGlassAvailable()
-              ? undefined
-              : colorScheme === "dark"
-                ? "dark"
-                : "light",
-          }}
+          options={{ ...sheetOptions, sheetAllowedDetents: [1] }}
         />
         <Stack.Screen
           name="settings/license"
           options={{
-            headerTransparent: Platform.OS === "ios",
+            headerTransparent: isIos,
             title: "License",
           }}
         />
         <Stack.Screen
           name="token/add"
-          options={{
-            headerShadowVisible: false,
-            headerTransparent: Platform.OS === "ios" ? true : false,
-            title: "",
-            presentation:
-              Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && !supportsAdaptiveSplitView
-                  ? "formSheet"
-                  : "modal"
-                : "modal",
-            sheetAllowedDetents: [0.75],
-            sheetInitialDetentIndex: 0,
-            gestureEnabled: false,
-            contentStyle: {
-              backgroundColor: isLiquidGlassAvailable()
-                ? "transparent"
-                : tabBarBackgroundColor,
-            },
-            headerBlurEffect: isLiquidGlassAvailable()
-              ? undefined
-              : colorScheme === "dark"
-                ? "dark"
-                : "light",
-          }}
+          options={{ ...sheetOptions, sheetAllowedDetents: [0.75] }}
         />
         <Stack.Screen
           name="token/[tokenId]"
           options={{
+            ...modalOptions,
             presentation: supportsAdaptiveSplitView ? "modal" : "card",
-            headerTransparent: Platform.OS === "ios" ? true : false,
-            title: "",
-            contentStyle: {
-              backgroundColor: isLiquidGlassAvailable()
-                ? "transparent"
-                : tabBarBackgroundColor,
-            },
           }}
         />
       </Stack>

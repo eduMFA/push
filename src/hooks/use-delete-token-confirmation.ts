@@ -1,4 +1,4 @@
-import { useToken } from "@/hooks/use-token";
+import { useTokenStore } from "@/stores/token";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback } from "react";
 import { Alert } from "react-native";
@@ -9,7 +9,7 @@ export function useDeleteTokenConfirmation({
   onDeleted?: () => void;
 } = {}) {
   const { t } = useLingui();
-  const { deleteToken } = useToken();
+  const deleteToken = useTokenStore((state) => state.deleteToken);
 
   return useCallback(
     (tokenId: string) => {

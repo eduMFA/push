@@ -3,7 +3,7 @@ import {
   OtpProtocolError,
   UnsupportedVersionError,
 } from "@/errors/token";
-import { useToken } from "@/hooks/use-token";
+import { useTokenStore } from "@/stores/token";
 import {
   playNotificationErrorHaptic,
   playNotificationSuccessHaptic,
@@ -24,7 +24,7 @@ const searchAuthenticatorApps = () => {
 };
 
 export const useHandleTokenUri = () => {
-  const { createTokenFromURI } = useToken();
+  const enrollToken = useTokenStore((state) => state.enrollToken);
   const { t } = useLingui();
 
   return useCallback(
@@ -39,7 +39,7 @@ export const useHandleTokenUri = () => {
       }
 
       try {
-        await createTokenFromURI(uri);
+        enrollToken(uri);
         playNotificationSuccessHaptic();
         return true;
       } catch (error) {
@@ -97,6 +97,6 @@ export const useHandleTokenUri = () => {
         throw error;
       }
     },
-    [createTokenFromURI, t],
+    [enrollToken, t],
   );
 };

@@ -20,10 +20,8 @@ import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmatio
 import { useDevMenu } from "@/hooks/use-dev-menu";
 import { useTheme } from "@/hooks/use-theme";
 import { useTokenRefresh } from "@/hooks/use-token-refresh";
-import { useToken } from "@/hooks/use-token";
+import { useTokenStore } from "@/stores/token";
 import type { PushToken } from "@/types/token";
-import { PushTokenRolloutState } from "@/types/token";
-import type { TokenAction } from "@/types/token-actions";
 import { playImpactSoftHaptic } from "@/utils/haptics";
 import AddSymbol from "@expo/material-symbols/add.xml";
 import CodeSymbol from "@expo/material-symbols/code.xml";
@@ -68,7 +66,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function Tokens() {
   const router = useRouter();
-  const { tokens, rolloutToken } = useToken();
+  const tokens = useTokenStore((state) => state.tokens);
+  const retryRollout = useTokenStore((state) => state.retryRollout);
   const isScreenFocused = useIsFocused();
   const devMenuSections = useDevMenu();
   const confirmDeleteToken = useDeleteTokenConfirmation();
@@ -185,61 +184,30 @@ export default function Tokens() {
     [router, usesTokenPanes],
   );
 
+  const selectedTokenId = selectedToken?.id;
   const renderItem = useCallback(
-    ({ item }: { item: PushToken }) => {
-      const primaryTokenAction: TokenAction = PushTokenRolloutState.isFailed(
-        item.rolloutState,
-      )
-        ? {
-            iosIcon: "arrow.clockwise",
-            key: "refresh",
-            label: t`Retry Rollout`,
-            onPress: () => rolloutToken(item.id),
-          }
-        : {
-            iosIcon: "square.and.pencil",
-            key: "edit",
-            label: t`Edit`,
-            onPress: () => editToken(item.id),
-          };
-      const tokenActions: TokenAction[] = [
-        primaryTokenAction,
-        {
-          destructive: true,
-          iosIcon: "trash",
-          key: "delete",
-          label: t`Delete`,
-          onPress: () => confirmDeleteToken(item.id),
-        },
-      ];
-      const isRolloutFinished = PushTokenRolloutState.isFinished(
-        item.rolloutState,
-      );
-
-      return (
-        <Animated.View
-          key={item.id}
-          entering={FadeIn}
-          exiting={FadeOut}
-          style={styles.tokenWrapper}
-        >
-          <TokenListItem
-            selected={selectedToken?.id === item.id}
-            onSelect={usesTokenPanes ? selectToken : undefined}
-            actions={tokenActions}
-            isRolloutFinished={isRolloutFinished}
-            token={item}
-          />
-        </Animated.View>
-      );
-    },
+    ({ item }: { item: PushToken }) => (
+      <Animated.View
+        entering={FadeIn}
+        exiting={FadeOut}
+        style={styles.tokenWrapper}
+      >
+        <TokenListItem
+          token={item}
+          selected={selectedTokenId === item.id}
+          onSelect={usesTokenPanes ? selectToken : undefined}
+          onEdit={editToken}
+          onDelete={confirmDeleteToken}
+          onRetry={retryRollout}
+        />
+      </Animated.View>
+    ),
     [
       confirmDeleteToken,
       editToken,
-      rolloutToken,
+      retryRollout,
       selectToken,
-      selectedToken,
-      t,
+      selectedTokenId,
       usesTokenPanes,
     ],
   );
@@ -487,7 +455,7 @@ export default function Tokens() {
           onBack={androidSplit ? undefined : () => setSelectedId(undefined)}
           onEdit={editToken}
           onDelete={confirmDeleteToken}
-          onRetry={rolloutToken}
+          onRetry={retryRollout}
         />
         {androidDevMenuSheet}
       </View>
@@ -511,7 +479,7 @@ export default function Tokens() {
           onAdd={handleOpenAddToken}
           onDelete={confirmDeleteToken}
           onEdit={editToken}
-          onRetry={rolloutToken}
+          onRetry={retryRollout}
         >
           {list}
         </TokenSplitView>

@@ -30,7 +30,7 @@ msgstr "Akzeptieren"
 msgid "Activity Log"
 msgstr "Aktivitätsprotokoll"
 
-#: src/app/index.tsx:413
+#: src/app/index.tsx:381
 #: src/components/token-home/empty-token-list.tsx:97
 #: src/components/token-home/empty-token-list.tsx:99
 #: src/components/token-home/token-split-view.tsx:139
@@ -170,10 +170,10 @@ msgstr "Dunkel"
 msgid "Decline"
 msgstr "Ablehnen"
 
-#: src/app/index.tsx:211
-#: src/app/token/[tokenId].tsx:216
+#: src/app/token/[tokenId].tsx:211
 #: src/components/token-home/android-token-pane.tsx:80
 #: src/components/token-home/token-split-view.tsx:178
+#: src/components/token-list-item.tsx:101
 #: src/hooks/use-delete-token-confirmation.ts:22
 msgid "Delete"
 msgstr "Löschen"
@@ -203,14 +203,14 @@ msgstr "Anonyme Berichte nicht teilen"
 msgid "Done"
 msgstr "Fertig"
 
-#: src/app/index.tsx:202
-#: src/app/token/[tokenId].tsx:208
+#: src/app/token/[tokenId].tsx:203
 #: src/components/token-home/android-token-pane.tsx:74
 #: src/components/token-home/token-split-view.tsx:170
+#: src/components/token-list-item.tsx:94
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: src/app/token/[tokenId].tsx:171
+#: src/app/token/[tokenId].tsx:166
 msgid "Edit token"
 msgstr "Token bearbeiten"
 
@@ -265,7 +265,7 @@ msgstr "Registrierungsantwort fehlgeschlagen"
 msgid "Enrollment started"
 msgstr "Registrierung gestartet"
 
-#: src/app/token/[tokenId].tsx:138
+#: src/app/token/[tokenId].tsx:141
 msgid "Enter a label for this token."
 msgstr "Gib eine Bezeichnung für dieses Token ein."
 
@@ -380,7 +380,7 @@ msgstr "Schlüsselgenerierung fehlgeschlagen"
 msgid "Label"
 msgstr "Bezeichnung"
 
-#: src/app/token/[tokenId].tsx:138
+#: src/app/token/[tokenId].tsx:141
 msgid "Label required"
 msgstr "Bezeichnung erforderlich"
 
@@ -558,7 +558,7 @@ msgid "Poll only"
 msgstr "Nur Abruf"
 
 #: src/app/settings/index.tsx:147
-#: src/components/token-list-item.tsx:129
+#: src/components/token-list-item.tsx:154
 msgid "Poll only. Open the app or pull down to check for requests."
 msgstr "Nur Abruf. Öffne die App oder ziehe nach unten, um nach Anfragen zu suchen."
 
@@ -602,11 +602,11 @@ msgid "QR code scanner"
 msgstr "QR-Code-Scanner"
 
 #: src/components/token-detail/token-overview-content.tsx:147
-#: src/components/token-list-item.tsx:282
+#: src/components/token-list-item.tsx:307
 msgid "Refresh failed"
 msgstr "Aktualisierung fehlgeschlagen"
 
-#: src/app/index.tsx:453
+#: src/app/index.tsx:421
 msgid "Refreshing..."
 msgstr "Aktualisiere..."
 
@@ -634,10 +634,10 @@ msgstr "Antwort fehlgeschlagen"
 msgid "Response parsing failed"
 msgstr "Antwortverarbeitung fehlgeschlagen"
 
-#: src/app/index.tsx:196
 #: src/components/token-detail/token-overview-content.tsx:124
 #: src/components/token-detail/token-overview-content.tsx:134
 #: src/components/token-detail/token-overview-content.tsx:136
+#: src/components/token-list-item.tsx:88
 msgid "Retry Rollout"
 msgstr "Rollout erneut versuchen"
 
@@ -649,12 +649,12 @@ msgstr "eduMFA Push bewerten"
 msgid "Review sign-in"
 msgstr "Anmeldung prüfen"
 
-#: src/components/token-list-item.tsx:253
+#: src/components/token-list-item.tsx:278
 msgid "Rolling out..."
 msgstr "Rollout läuft..."
 
 #: src/components/token-detail/token-detail-utils.ts:83
-#: src/components/token-list-item.tsx:253
+#: src/components/token-list-item.tsx:278
 msgid "Rollout Failed"
 msgstr "Rollout fehlgeschlagen"
 
@@ -666,8 +666,8 @@ msgstr "Rosa"
 msgid "Running in the iOS simulator"
 msgstr "Im iOS-Simulator ausgeführt"
 
-#: src/app/token/[tokenId].tsx:199
-#: src/app/token/[tokenId].tsx:205
+#: src/app/token/[tokenId].tsx:194
+#: src/app/token/[tokenId].tsx:200
 msgid "Save"
 msgstr "Speichern"
 
@@ -675,8 +675,8 @@ msgstr "Speichern"
 msgid "Search Authenticator Apps"
 msgstr "Authenticator-Apps suchen"
 
-#: src/app/index.tsx:274
-#: src/app/index.tsx:346
+#: src/app/index.tsx:242
+#: src/app/index.tsx:314
 #: src/components/token-home/token-split-view.tsx:89
 msgid "Search tokens"
 msgstr "Token suchen"

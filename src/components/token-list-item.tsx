@@ -58,16 +58,18 @@ const timingConfig = {
 type TokenListItemProps = {
   selected?: boolean;
   onSelect?: (id: string) => void;
-  actions: TokenAction[];
-  isRolloutFinished: boolean;
+  onDelete: (id: string) => void;
+  onEdit: (id: string) => void;
+  onRetry: (id: string) => void;
   token: PushToken;
 };
 
 export const TokenListItem = memo(function TokenListItem({
-  actions,
-  selected,
+  onDelete,
+  onEdit,
+  onRetry,
   onSelect,
-  isRolloutFinished,
+  selected,
   token,
 }: TokenListItemProps) {
   const { t } = useLingui();
@@ -77,6 +79,29 @@ export const TokenListItem = memo(function TokenListItem({
     useState<TokenActionsMenuAnchor | null>(null);
   const [isActionsMenuExpanded, setIsActionsMenuExpanded] = useState(false);
   const actionMenuAnchorRef = useRef<TokenActionsMenuAnchor | null>(null);
+
+  const actions: TokenAction[] = [
+    PushTokenRolloutState.isFailed(token.rolloutState)
+      ? {
+          iosIcon: "arrow.clockwise",
+          key: "refresh",
+          label: t`Retry Rollout`,
+          onPress: () => onRetry(token.id),
+        }
+      : {
+          iosIcon: "square.and.pencil",
+          key: "edit",
+          label: t`Edit`,
+          onPress: () => onEdit(token.id),
+        },
+    {
+      destructive: true,
+      iosIcon: "trash",
+      key: "delete",
+      label: t`Delete`,
+      onPress: () => onDelete(token.id),
+    },
+  ];
 
   const closeActionsMenu = () => {
     setIsActionsMenuExpanded(false);
@@ -129,7 +154,7 @@ export const TokenListItem = memo(function TokenListItem({
                 ? t`Poll only. Open the app or pull down to check for requests.`
                 : undefined
             }
-            disabled={!isRolloutFinished}
+            disabled={!PushTokenRolloutState.isFinished(token.rolloutState)}
             onLayout={updateActionsMenuAnchor}
             onLongPress={Platform.OS === "android" ? openActionsMenu : () => {}}
             accessibilityState={{ selected }}

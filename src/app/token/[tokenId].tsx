@@ -7,7 +7,7 @@ import { TokenOverviewContent } from "@/components/token-detail/token-overview-c
 import { readableContent, Spacing } from "@/constants/theme";
 import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmation";
 import { useTheme } from "@/hooks/use-theme";
-import { useToken } from "@/hooks/use-token";
+import { useTokenStore } from "@/stores/token";
 import { getTokenAppearance } from "@/types/token-appearance";
 import type { EditableTokenFields } from "@/types/token-detail";
 import ArrowBackSymbol from "@expo/material-symbols/arrow_back.xml";
@@ -72,9 +72,12 @@ export default function TokenDetails() {
     edit?: string | string[];
     tokenId?: string | string[];
   }>();
-  const { tokens, rolloutToken, updateToken } = useToken();
   const tokenId = getParamValue(params.tokenId);
-  const token = tokens.find((item) => item.id === tokenId);
+  const token = useTokenStore((state) =>
+    state.tokens.find((item) => item.id === tokenId),
+  );
+  const retryRollout = useTokenStore((state) => state.retryRollout);
+  const updateToken = useTokenStore((state) => state.updateToken);
   const router = useRouter();
   const colorScheme = useColorScheme() || "light";
   const { bottom, top } = useSafeAreaInsets();
@@ -158,14 +161,6 @@ export default function TokenDetails() {
     updateToken,
   ]);
 
-  const retryRollout = useCallback(() => {
-    if (!token) {
-      return;
-    }
-
-    void rolloutToken(token.id);
-  }, [rolloutToken, token]);
-
   return (
     <>
       <Stack.Screen options={{ title: isEditing ? t`Edit token` : "" }} />
@@ -245,7 +240,10 @@ export default function TokenDetails() {
               }
             />
           ) : (
-            <TokenOverviewContent token={token} onRetryRollout={retryRollout} />
+            <TokenOverviewContent
+              token={token}
+              onRetryRollout={() => retryRollout(token.id)}
+            />
           )}
         </TokenScrollView>
       )}
