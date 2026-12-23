@@ -200,6 +200,59 @@ test("iOS times out waiting for APNs and retries without requesting FCM prematur
   }
 });
 
+test("turning off push while waiting for APNs prevents stale registration", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  const started = deferred<void>();
+  const apns = deferred<Notifications.DevicePushToken>();
+  jest.mocked(getAPNSToken).mockResolvedValueOnce(null);
+  jest
+    .mocked(Notifications.getDevicePushTokenAsync)
+    .mockImplementationOnce(() => {
+      started.resolve();
+      return apns.promise;
+    });
+  const store = useNotificationStore.getState();
+  const settings = useSettingsStore.getState();
+  const initialization = store.initialize();
+  await started.promise;
+  settings.setPushNotificationsEnabled(false);
+  apns.resolve({ type: "ios", data: "stale" });
+  expect(await initialization).toBeNull();
+  await store.checkPermissions();
+  expect(setAPNSToken).not.toHaveBeenCalled();
+  expect(getToken).not.toHaveBeenCalled();
+  expect(onTokenRefresh).not.toHaveBeenCalled();
+  expect(unregisterDeviceForRemoteMessages).toHaveBeenCalledTimes(1);
+  settings.setPushNotificationsEnabled(true);
+  expect(await store.getFcmToken()).toBe("fcm");
+});
+
+test("rejects empty APNs data and retries on a later refresh", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  jest.mocked(getAPNSToken).mockResolvedValueOnce(null);
+  jest.mocked(Notifications.getDevicePushTokenAsync).mockResolvedValueOnce({
+    type: "ios",
+    data: "",
+  });
+  const store = useNotificationStore.getState();
+  expect(await store.initialize()).toBeNull();
+  expect(useNotificationStore.getState().registrationStatus).toBe("failed");
+  expect(setAPNSToken).not.toHaveBeenCalled();
+  expect(getToken).not.toHaveBeenCalled();
+  expect(await store.getFcmToken()).toBe("fcm");
+});
+
+test("a failed refresh subscription keeps the token and retries on the next check", async () => {
+  jest.mocked(onTokenRefresh).mockImplementationOnce(() => {
+    throw new Error("unavailable");
+  });
+  const store = useNotificationStore.getState();
+  expect(await store.initialize()).toBe("fcm");
+  await store.checkPermissions();
+  expect(onTokenRefresh).toHaveBeenCalledTimes(2);
+  expect(useNotificationStore.getState().registrationStatus).toBe("registered");
+});
+
 test.each([
   { deletion: "token", fail: deleteToken, installationAttempts: 1 },
   {

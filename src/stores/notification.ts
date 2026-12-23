@@ -1,4 +1,10 @@
 import { notificationPermissionOptions } from "@/constants/notification";
+import {
+  getPushCapability,
+  registerDevicePush,
+  subscribeToDeviceToken,
+  unregisterDevicePush,
+} from "@/services/device-push";
 import { useSettingsStore } from "@/stores/settings";
 import type {
   PushNotificationCapability,
@@ -6,23 +12,6 @@ import type {
 } from "@/types/notification";
 import { setupNotificationCategories } from "@/utils/notification";
 import { i18n } from "@lingui/core";
-import { getUtils } from "@react-native-firebase/app";
-import {
-  deleteInstallations,
-  getInstallations,
-} from "@react-native-firebase/installations";
-import {
-  deleteToken,
-  getAPNSToken,
-  getMessaging,
-  getToken,
-  isDeviceRegisteredForRemoteMessages,
-  onTokenRefresh,
-  registerDeviceForRemoteMessages,
-  setAPNSToken,
-  unregisterDeviceForRemoteMessages,
-} from "@react-native-firebase/messaging";
-import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { create } from "zustand";
@@ -54,68 +43,6 @@ const initialState: NotificationState = {
   pushCapability: null,
   registrationStatus: "idle",
 };
-
-// Google Play Services ConnectionResult codes that require a change to the
-// device setup before push can work.
-const GOOGLE_PLAY_SERVICES_MISSING = 1;
-const GOOGLE_PLAY_SERVICES_DISABLED = 3;
-const GOOGLE_PLAY_SERVICES_INVALID = 9;
-const APNS_TOKEN_TIMEOUT_MS = 10_000;
-
-async function getDeviceApnsToken(): Promise<string> {
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const token = await Promise.race([
-      Notifications.getDevicePushTokenAsync(),
-      new Promise<never>((_, reject) => {
-        timeout = setTimeout(
-          () => reject(new Error("Timed out waiting for an APNs token.")),
-          APNS_TOKEN_TIMEOUT_MS,
-        );
-      }),
-    ]);
-    if (token.type !== "ios" || typeof token.data !== "string" || !token.data) {
-      throw new Error("iOS did not return an APNs token.");
-    }
-    return token.data;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-async function getPushCapability(): Promise<{
-  capability: PushNotificationCapability | null;
-  canRegister: boolean;
-}> {
-  if (Platform.OS === "ios" && !Device.isDevice) {
-    return { capability: "ios-simulator", canRegister: false };
-  }
-
-  if (Platform.OS === "android") {
-    try {
-      const status = await getUtils().getPlayServicesStatus();
-      if (
-        status.status === GOOGLE_PLAY_SERVICES_MISSING ||
-        status.status === GOOGLE_PLAY_SERVICES_DISABLED ||
-        status.status === GOOGLE_PLAY_SERVICES_INVALID
-      ) {
-        return {
-          capability: "google-play-services-unavailable",
-          canRegister: false,
-        };
-      }
-      return { capability: "supported", canRegister: status.isAvailable };
-    } catch (error) {
-      console.warn(
-        "Could not determine Google Play services availability.",
-        error,
-      );
-      return { capability: null, canRegister: false };
-    }
-  }
-
-  return { capability: "supported", canRegister: true };
-}
 
 async function getNotificationPermissions() {
   try {
@@ -156,8 +83,7 @@ export const useNotificationStore = create<
     } else {
       const pendingRegistration = refreshPromise;
       refreshPromise = null;
-      tokenRefreshUnsubscribe?.();
-      tokenRefreshUnsubscribe = null;
+      stopTokenRefresh();
       set({
         fcmToken: null,
         isInitializing: false,
@@ -174,18 +100,7 @@ export const useNotificationStore = create<
     deregistrationPromise ??= (async () => {
       // Wait until native registration settles before deleting the token and installation.
       await Promise.allSettled([pendingRegistration]);
-      if (Platform.OS !== "ios" || Device.isDevice) {
-        const messaging = getMessaging();
-        try {
-          if (Platform.OS === "ios") {
-            await unregisterDeviceForRemoteMessages(messaging);
-          }
-        } finally {
-          // Deleting the token revokes FCM registration in token mode.
-          await deleteToken(messaging);
-          await deleteInstallations(getInstallations());
-        }
-      }
+      await unregisterDevicePush();
       if (!useSettingsStore.getState().pushNotificationsEnabled) {
         useSettingsStore.setState({ hasDeregisteredPush: true });
       }
@@ -214,128 +129,99 @@ export const useNotificationStore = create<
     return promise;
   }
 
+  function stopTokenRefresh() {
+    tokenRefreshUnsubscribe?.();
+    tokenRefreshUnsubscribe = null;
+  }
+
+  function subscribeToTokenRefresh() {
+    try {
+      tokenRefreshUnsubscribe ??= subscribeToDeviceToken((token) => {
+        if (!useSettingsStore.getState().pushNotificationsEnabled) return;
+        set({
+          fcmToken: token,
+          pushCapability: "supported",
+          registrationStatus: "registered",
+        });
+      });
+    } catch (error) {
+      console.warn("Could not subscribe to FCM token changes.", error);
+    }
+  }
+
+  async function refreshRegistration(
+    settings: PermissionStatus | undefined,
+    isCurrent: () => boolean,
+  ) {
+    const [permissionStatus, { capability: pushCapability, canRegister }] =
+      await Promise.all([
+        settings ?? getNotificationPermissions(),
+        getPushCapability(),
+        deregistrationPromise,
+      ]);
+    if (!isCurrent()) return null;
+
+    const { hasRequestedNotificationPermissions } = useSettingsStore.getState();
+    const mayRegister =
+      hasRequestedNotificationPermissions ||
+      hasExistingPermissionDecision(permissionStatus);
+    if (mayRegister && !hasRequestedNotificationPermissions) {
+      useSettingsStore.setState({ hasRequestedNotificationPermissions: true });
+    }
+
+    const status = { permissionStatus, pushCapability };
+    if (
+      pushCapability === "ios-simulator" ||
+      pushCapability === "google-play-services-unavailable"
+    ) {
+      stopTokenRefresh();
+      set({ ...status, fcmToken: null, registrationStatus: "unavailable" });
+      return permissionStatus;
+    }
+    if (!mayRegister) {
+      set({ ...status, registrationStatus: "idle" });
+      return permissionStatus;
+    }
+    if (!canRegister) {
+      set({ ...status, fcmToken: null, registrationStatus: "failed" });
+      return permissionStatus;
+    }
+
+    set({ ...status, registrationStatus: "pending" });
+    try {
+      await prepareNotificationCategories();
+      if (!isCurrent()) return null;
+      const token = await registerDevicePush(isCurrent);
+      if (!isCurrent()) return null;
+      set({
+        fcmToken: token || null,
+        registrationStatus: token ? "registered" : "failed",
+      });
+    } catch (error) {
+      if (!isCurrent()) return null;
+      console.warn("Push registration unavailable; using polling.", error);
+      set({ registrationStatus: "failed" });
+    }
+
+    // Token refresh can still recover from a temporary registration failure.
+    if (isCurrent()) subscribeToTokenRefresh();
+    return permissionStatus;
+  }
+
   function refreshNotifications(settings?: PermissionStatus) {
     const { hasHydrated, pushNotificationsEnabled } =
       useSettingsStore.getState();
-    if (!hasHydrated || !pushNotificationsEnabled) {
-      return Promise.resolve(null);
-    }
+    if (!hasHydrated || !pushNotificationsEnabled) return Promise.resolve(null);
     if (refreshPromise) return refreshPromise;
 
-    const refresh: Promise<PermissionStatus | null> = Promise.all([
-      settings ?? getNotificationPermissions(),
-      getPushCapability(),
-      deregistrationPromise,
-    ])
-      .then(
-        async ([
-          permissionStatus,
-          { capability: pushCapability, canRegister },
-        ]) => {
-          if (refreshPromise !== refresh) return null;
-
-          const { hasRequestedNotificationPermissions } =
-            useSettingsStore.getState();
-          const mayRegister =
-            hasRequestedNotificationPermissions ||
-            hasExistingPermissionDecision(permissionStatus);
-          if (mayRegister && !hasRequestedNotificationPermissions) {
-            useSettingsStore.setState({
-              hasRequestedNotificationPermissions: true,
-            });
-          }
-          if (
-            pushCapability === "ios-simulator" ||
-            pushCapability === "google-play-services-unavailable"
-          ) {
-            tokenRefreshUnsubscribe?.();
-            tokenRefreshUnsubscribe = null;
-            set({
-              fcmToken: null,
-              permissionStatus,
-              pushCapability,
-              registrationStatus: "unavailable",
-            });
-          } else if (!mayRegister) {
-            set({
-              permissionStatus,
-              pushCapability,
-              registrationStatus: "idle",
-            });
-          } else if (!canRegister) {
-            set({
-              fcmToken: null,
-              permissionStatus,
-              pushCapability,
-              registrationStatus: "failed",
-            });
-          } else {
-            set({
-              permissionStatus,
-              pushCapability,
-              registrationStatus: "pending",
-            });
-            try {
-              await prepareNotificationCategories();
-              if (refreshPromise !== refresh) return null;
-              const messaging = getMessaging();
-              if (Platform.OS === "ios") {
-                if (!isDeviceRegisteredForRemoteMessages(messaging)) {
-                  await registerDeviceForRemoteMessages(messaging);
-                }
-                if (refreshPromise !== refresh) return null;
-                // iOS can report registration before Firebase has the APNs token.
-                const apnsToken = await getAPNSToken(messaging);
-                if (refreshPromise !== refresh) return null;
-                if (!apnsToken) {
-                  const deviceToken = await getDeviceApnsToken();
-                  if (refreshPromise !== refresh) return null;
-                  await setAPNSToken(messaging, deviceToken);
-                }
-              }
-              if (refreshPromise !== refresh) return null;
-              const token = await getToken(messaging);
-              if (refreshPromise !== refresh) return null;
-              set({
-                fcmToken: token || null,
-                registrationStatus: token ? "registered" : "failed",
-              });
-            } catch (error) {
-              if (refreshPromise !== refresh) return null;
-              console.warn(
-                "Push registration unavailable; using polling.",
-                error,
-              );
-              set({ registrationStatus: "failed" });
-            }
-
-            try {
-              tokenRefreshUnsubscribe ??= onTokenRefresh(
-                getMessaging(),
-                (token) => {
-                  if (!useSettingsStore.getState().pushNotificationsEnabled)
-                    return;
-                  set({
-                    fcmToken: token,
-                    pushCapability: "supported",
-                    registrationStatus: "registered",
-                  });
-                },
-              );
-            } catch (error) {
-              console.warn("Could not subscribe to FCM token changes.", error);
-            }
-          }
-
-          return permissionStatus;
-        },
-      )
-      .finally(() => {
-        if (refreshPromise === refresh) {
-          refreshPromise = null;
-          set({ isInitialized: true, isInitializing: false });
-        }
-      });
+    // Disabling push or resetting the store invalidates all pending native work.
+    const isCurrent = (): boolean => refreshPromise === refresh;
+    const refresh = refreshRegistration(settings, isCurrent).finally(() => {
+      if (isCurrent()) {
+        refreshPromise = null;
+        set({ isInitialized: true, isInitializing: false });
+      }
+    });
     refreshPromise = refresh;
     set({ isInitializing: true });
     return refresh;
@@ -390,8 +276,7 @@ export const useNotificationStore = create<
     reset: () => {
       refreshPromise = null;
       categories = null;
-      tokenRefreshUnsubscribe?.();
-      tokenRefreshUnsubscribe = null;
+      stopTokenRefresh();
       set(initialState);
     },
   };
