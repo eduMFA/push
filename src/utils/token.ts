@@ -166,8 +166,12 @@ export const parseIssuer = (uri: URL) => {
   return undefined;
 };
 
-export const parseTokenResponse = async (response: Response) => {
-  const data = await response.json();
-  const key = data.detail.public_key.replaceAll("\n", "");
-  return key;
-};
+export async function parseTokenResponse(response: Response): Promise<string> {
+  const data: { detail?: { public_key?: unknown } } | null =
+    await response.json();
+  const key = data?.detail?.public_key;
+  if (typeof key !== "string" || !key.trim()) {
+    throw new Error("Enrollment response is missing the server public key.");
+  }
+  return key.replace(/[\r\n]/g, "");
+}

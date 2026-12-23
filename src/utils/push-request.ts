@@ -1,3 +1,9 @@
+import {
+  type PushRequest,
+  type PushRequestData,
+  PushRequestStatus,
+} from "@/types/push-request";
+
 export const PUSH_REQUEST_MAX_AGE_MS = 2 * 60 * 1000;
 
 export function getPushRequestDeadline(
@@ -11,27 +17,53 @@ export function isPushRequestExpired(sentAt: number, now = Date.now()) {
   return now >= getPushRequestDeadline(sentAt);
 }
 
-type PushRequestSignaturePayload = {
-  nonce: string;
-  question: string;
-  serial: string;
-  sslverify: string | boolean;
-  title: string;
-  url: string;
-};
-
-function normalizeSslVerify(
-  sslverify: PushRequestSignaturePayload["sslverify"],
-) {
-  if (typeof sslverify === "boolean") {
-    return sslverify ? 1 : 0;
-  }
-
-  return sslverify === "1" ? 1 : 0;
+export function validatePushRequestData(
+  data: unknown,
+): data is PushRequestData {
+  if (!data || typeof data !== "object") return false;
+  const fields = data as Record<string, unknown>;
+  return (
+    typeof fields.nonce === "string" &&
+    typeof fields.question === "string" &&
+    typeof fields.serial === "string" &&
+    typeof fields.signature === "string" &&
+    typeof fields.sslverify === "string" &&
+    typeof fields.title === "string" &&
+    typeof fields.url === "string"
+  );
 }
+
+export function createPendingPushRequest(
+  data: PushRequestData,
+  id: string,
+  sentAt: number,
+): PushRequest {
+  // Only persist protocol fields. Delivery metadata and status are local.
+  return {
+    id,
+    status: PushRequestStatus.Pending,
+    sentAt,
+    nonce: data.nonce,
+    question: data.question,
+    serial: data.serial,
+    signature: data.signature,
+    sslverify: data.sslverify,
+    title: data.title,
+    url: data.url,
+  };
+}
+
+type PushRequestSignaturePayload = Omit<
+  PushRequestData,
+  "signature" | "sslverify"
+> & {
+  sslverify: string | boolean;
+};
 
 export function buildPushRequestSignedData(
   payload: PushRequestSignaturePayload,
 ) {
-  return `${payload.nonce}|${payload.url}|${payload.serial}|${payload.question}|${payload.title}|${normalizeSslVerify(payload.sslverify)}`;
+  const { nonce, url, serial, question, title, sslverify } = payload;
+  const verify = sslverify === true || sslverify === "1" ? 1 : 0;
+  return `${nonce}|${url}|${serial}|${question}|${title}|${verify}`;
 }

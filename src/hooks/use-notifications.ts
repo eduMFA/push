@@ -1,3 +1,4 @@
+import { verifyPushRequest } from "@/services/push-api";
 import { useNotificationStore } from "@/stores/notification";
 import { usePushRequestStore } from "@/stores/push-request";
 import { useSettingsStore } from "@/stores/settings";
@@ -7,7 +8,6 @@ import type {
   NotificationResponseData,
 } from "@/types/notification";
 import type { PushRequest } from "@/types/push-request";
-import { base32ToBase64 } from "@/utils/crypto";
 import {
   addBackgroundMessageHandler,
   addMessageListener,
@@ -18,11 +18,7 @@ import {
   isNotificationPermissionEnabled,
   parsePushRequestFromNotificationData,
 } from "@/utils/notification";
-import {
-  buildPushRequestSignedData,
-  isPushRequestExpired,
-} from "@/utils/push-request";
-import { verifyMessage } from "@/utils/rsa";
+import { isPushRequestExpired } from "@/utils/push-request";
 import * as Notifications from "expo-notifications";
 import { useCallback, useEffect } from "react";
 import { useChallengePolling } from "./use-challenge-polling";
@@ -67,69 +63,35 @@ export function useNotificationStatus() {
   };
 }
 
+async function handlePushRequest(request: PushRequest) {
+  if (!useSettingsStore.getState().pushNotificationsEnabled) return;
+
+  const getServerKey = () =>
+    useTokenStore.getState().tokens.find((token) => token.id === request.serial)
+      ?.serverPublicKey;
+  const serverKey = getServerKey();
+  if (!serverKey || !(await verifyPushRequest(request, serverKey))) return;
+
+  // The token may have been removed or replaced while verifying the signature.
+  if (
+    useSettingsStore.getState().pushNotificationsEnabled &&
+    getServerKey() === serverKey
+  ) {
+    usePushRequestStore.getState().addPushRequest(request);
+  }
+}
+
 export function useNotifications(onAction: NotificationActionHandler) {
   const canReceivePush = useNotificationStore(
     (state) => state.fcmToken !== null,
   );
   const { pollChallenges } = useChallengePolling();
-  const addPushRequest = usePushRequestStore((state) => state.addPushRequest);
-  const getPushRequestByNonce = usePushRequestStore(
-    (state) => state.getPushRequestByNonce,
-  );
-  const getPushRequestById = usePushRequestStore(
-    (state) => state.getPushRequestById,
-  );
 
-  const handlePushRequest = useCallback(
-    async (pushRequest: PushRequest) => {
-      if (!useSettingsStore.getState().pushNotificationsEnabled) return;
-      console.log("Received push request:", pushRequest.id);
-
-      const token = useTokenStore
-        .getState()
-        .tokens.find((t) => t.id === pushRequest.serial);
-
-      if (!token?.serverPublicKey) {
-        console.warn(
-          "Server public key not found for token serial:",
-          pushRequest.serial,
-        );
-        return;
-      }
-
-      const signedData = buildPushRequestSignedData(pushRequest);
-      let isValid = false;
-      try {
-        isValid = await verifyMessage(
-          signedData,
-          base32ToBase64(pushRequest.signature),
-          token.serverPublicKey,
-        );
-      } catch (error) {
-        console.error("Error verifying push request signature:", error);
-        return;
-      }
-
-      if (!isValid) {
-        console.warn(
-          "Signature verification failed for push request:",
-          pushRequest.id,
-        );
-        return;
-      }
-
-      const currentToken = useTokenStore
-        .getState()
-        .tokens.find((t) => t.id === pushRequest.serial);
-      if (
-        useSettingsStore.getState().pushNotificationsEnabled &&
-        currentToken?.serverPublicKey === token.serverPublicKey
-      ) {
-        addPushRequest(pushRequest);
-      }
-    },
-    [addPushRequest],
-  );
+  useEffect(() => {
+    if (!canReceivePush) return;
+    addBackgroundMessageHandler(handlePushRequest);
+    return addMessageListener(handlePushRequest);
+  }, [canReceivePush]);
 
   const handleNotificationAction = useCallback(
     async (
@@ -139,10 +101,9 @@ export function useNotifications(onAction: NotificationActionHandler) {
     ) => {
       if (isPushRequestExpired(sentAt)) return;
 
-      // Try to find the push request by id or nonce
-      const pushRequestId = data.pushRequestId;
-      const nonce = data.nonce;
-
+      const { pushRequestId, nonce } = data;
+      const { getPushRequestById, getPushRequestByNonce } =
+        usePushRequestStore.getState();
       const findPushRequest = () =>
         (pushRequestId ? getPushRequestById(pushRequestId) : undefined) ??
         (nonce ? getPushRequestByNonce(nonce) : undefined);
@@ -167,10 +128,7 @@ export function useNotifications(onAction: NotificationActionHandler) {
       }
 
       if (!pushRequest) {
-        console.warn("Could not find push request for notification action", {
-          pushRequestId,
-          nonce,
-        });
+        console.warn("Could not find push request for notification action.");
         return;
       }
 
@@ -184,30 +142,10 @@ export function useNotifications(onAction: NotificationActionHandler) {
         });
       }
     },
-    [
-      getPushRequestById,
-      getPushRequestByNonce,
-      handlePushRequest,
-      pollChallenges,
-      onAction,
-    ],
+    [pollChallenges, onAction],
   );
 
   useEffect(() => {
-    // Listen for foreground messages
-    const unsubscribeMessage = canReceivePush
-      ? addMessageListener((pushRequest) => {
-          void handlePushRequest(pushRequest);
-        })
-      : () => {};
-
-    // Set up background message handler
-    if (canReceivePush) {
-      addBackgroundMessageHandler((pushRequest) => {
-        void handlePushRequest(pushRequest);
-      });
-    }
-
     const handleNotificationResponse = (
       response: Notifications.NotificationResponse,
     ) => {
@@ -225,7 +163,6 @@ export function useNotifications(onAction: NotificationActionHandler) {
       if (!useSettingsStore.getState().pushNotificationsEnabled) return;
 
       const data = getNotificationResponseData(response);
-      console.debug("Notification response received:", { action, data });
       void handleNotificationAction(
         action,
         data,
@@ -245,9 +182,6 @@ export function useNotifications(onAction: NotificationActionHandler) {
       handleNotificationResponse(lastResponse);
     }
 
-    return () => {
-      unsubscribeMessage();
-      responseSubscription.remove();
-    };
-  }, [canReceivePush, handleNotificationAction, handlePushRequest]);
+    return () => responseSubscription.remove();
+  }, [handleNotificationAction]);
 }

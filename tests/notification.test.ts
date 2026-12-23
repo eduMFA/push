@@ -1,6 +1,11 @@
 import { i18n } from "@lingui/core";
 import { messages } from "@/locales/en/messages";
 import * as Notifications from "expo-notifications";
+import {
+  IosAlertStyle,
+  IosAllowsPreviews,
+  IosAuthorizationStatus,
+} from "expo-notifications";
 import { Platform } from "react-native";
 import {
   getMessaging,
@@ -25,7 +30,7 @@ import {
   setupNotificationCategories,
   validatePushRequestData,
 } from "@/utils/notification";
-import { request } from "./fixtures";
+import { deferred, request } from "./fixtures";
 
 jest.mock("@react-native-firebase/messaging", () => ({
   getMessaging: jest.fn(() => "messaging"),
@@ -51,7 +56,7 @@ const message: RemoteMessage = {
 function permission(
   status: Notifications.PermissionStatus,
   granted = false,
-  ios?: Notifications.IosAuthorizationStatus,
+  ios?: IosAuthorizationStatus,
 ): Notifications.NotificationPermissionsStatus {
   return {
     status,
@@ -69,8 +74,8 @@ function permission(
             allowsDisplayInNotificationCenter: true,
             allowsDisplayOnLockScreen: true,
             allowsDisplayInCarPlay: false,
-            alertStyle: Notifications.IosAlertStyle.BANNER,
-            allowsPreviews: Notifications.IosAllowsPreviews.ALWAYS,
+            alertStyle: IosAlertStyle.BANNER,
+            allowsPreviews: IosAllowsPreviews.ALWAYS,
             providesAppNotificationSettings: true,
             allowsCriticalAlerts: false,
             allowsAnnouncements: false,
@@ -131,7 +136,7 @@ test("permission flags include provisional iOS permission", () => {
       permission(
         Notifications.PermissionStatus.UNDETERMINED,
         false,
-        Notifications.IosAuthorizationStatus.PROVISIONAL,
+        IosAuthorizationStatus.PROVISIONAL,
       ),
     ),
   ).toBe(true);
@@ -181,6 +186,19 @@ test("parses Firebase and local notification requests", () => {
   expect(
     parsePushRequestFromNotificationData(request, "fallback")?.sentAt,
   ).toBe(999);
+});
+test("keeps local delivery metadata separate from untrusted payload fields", () => {
+  const data = {
+    ...request,
+    status: "accepted",
+    handledAt: 123,
+    extra: "unrelated",
+  };
+  expect(parsePushRequestFromNotificationData(data, "local", 456)).toEqual({
+    ...request,
+    id: "local",
+    sentAt: 456,
+  });
 });
 test("ignores unrelated and malformed messages", () => {
   expect(parsePushRequest({})).toBeNull();
@@ -260,6 +278,18 @@ test("foreground and background listeners deliver only valid messages", async ()
   await background(message);
   await background({});
   expect(handler).toHaveBeenCalledTimes(3);
+});
+test("background delivery waits for asynchronous request handling", async () => {
+  const handling = deferred<void>();
+  const finished = jest.fn();
+  addBackgroundMessageHandler(() => handling.promise);
+  const background = jest.mocked(setBackgroundMessageHandler).mock.calls[0][1];
+  const delivery = background(message).then(finished);
+  await Promise.resolve();
+  expect(finished).not.toHaveBeenCalled();
+  handling.resolve();
+  await delivery;
+  expect(finished).toHaveBeenCalledTimes(1);
 });
 test("dispatches known notification actions and removes listener", () => {
   const remove = jest.fn();

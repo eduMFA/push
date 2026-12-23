@@ -1,14 +1,7 @@
-export type PushRequest = {
+export type PushRequest = PushRequestData & {
   id: string;
   status: PushRequestStatus;
   sentAt: number;
-  nonce: string;
-  question: string;
-  serial: string;
-  signature: string;
-  sslverify: string;
-  title: string;
-  url: string;
 };
 
 export type PushRequestData = {

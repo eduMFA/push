@@ -204,13 +204,24 @@ test("handles server rejection", async () => {
     failedState: State.SendRSAPublicKeyFailed,
   });
 });
-test("maps malformed server response to parsing failure", async () => {
-  fetchMock.mockResolvedValue(response());
-  expect(await performTokenRollout(token, updateState)).toMatchObject({
-    success: false,
-    failedState: State.ParsingResponseFailed,
-  });
-});
+test.each([
+  {},
+  null,
+  { detail: { public_key: " \r\n" } },
+  { detail: { public_key: 42 } },
+])(
+  "keeps enrollment incomplete for malformed server response %p",
+  async (body) => {
+    fetchMock.mockResolvedValue(response(200, body));
+    expect(await performTokenRollout(token, updateState)).toMatchObject({
+      success: false,
+      failedState: State.ParsingResponseFailed,
+    });
+    expect(updateState).toHaveBeenLastCalledWith(token.id, {
+      rolloutState: State.ParsingResponseFailed,
+    });
+  },
+);
 test("starts only pending rollouts", async () => {
   const completed = deferred<void>();
   updateState.mockImplementationOnce(() => {});

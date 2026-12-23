@@ -1,9 +1,10 @@
-import { SIGN_ALGORITHM } from "@/constants/auth";
-import type { PushToken } from "@/types/token";
-import { PushTokenRolloutState } from "@/types/token";
+import {
+  isPushResponseAccepted,
+  postPushData,
+  signPushMessage,
+} from "@/services/push-api";
+import { type PushToken, PushTokenRolloutState } from "@/types/token";
 import type { RolloutStateUpdater, TokenGetter } from "@/types/token-rollout";
-import { base64ToBase32 } from "@/utils/crypto";
-import { signMessage } from "@/utils/rsa";
 
 // Serialize updates per token so an older FCM destination cannot win a race.
 const registrations = new Map<string, Promise<void>>();
@@ -16,28 +17,19 @@ async function register(
   const timestamp = new Date().toISOString();
   // eduMFA signs the Python representation of the JSON value.
   const signedToken = fcmToken ?? "None";
-  const signature = base64ToBase32(
-    await signMessage(
-      `${signedToken}|${token.id}|${timestamp}`,
-      token.id,
-      SIGN_ALGORITHM,
-    ),
+  const signature = await signPushMessage(
+    `${signedToken}|${token.id}|${timestamp}`,
+    token.id,
   );
   if (!isCurrent()) return false;
-  const response = await fetch(token.callbackUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      serial: token.id,
-      new_fb_token: fcmToken,
-      timestamp,
-      signature,
-    }),
+  const response = await postPushData(token.callbackUrl, {
+    serial: token.id,
+    new_fb_token: fcmToken,
+    timestamp,
+    signature,
   });
   if (!response.ok) throw new Error(`FCM update failed: ${response.status}`);
-  const body: { result?: { status?: boolean; value?: boolean } } =
-    await response.json();
-  if (body.result?.status !== true || body.result.value !== true) {
+  if (!(await isPushResponseAccepted(response))) {
     throw new Error("The server did not accept the FCM update.");
   }
   return true;
@@ -77,7 +69,7 @@ export async function syncFcmRegistration(
         await pending;
       } catch (error) {
         console.warn(
-          `Could not update Firebase registration for ${id}; will retry on refresh.`,
+          "Could not update Firebase registration. Will retry on refresh.",
           error,
         );
       } finally {

@@ -10,11 +10,12 @@ export type PushRegistrationStatus =
 export type NotificationAction = "ACCEPT" | "DECLINE" | "TAP";
 
 export type NotificationResponseData = {
-  nonce?: string;
   pushRequestId?: string;
 } & Partial<PushRequestData>;
 
-export type PushRequestHandler = (pushRequest: PushRequest) => void;
+export type PushRequestHandler = (
+  pushRequest: PushRequest,
+) => void | Promise<void>;
 
 export type NotificationActionHandler = (
   actionId: string,

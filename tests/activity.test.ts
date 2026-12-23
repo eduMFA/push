@@ -11,16 +11,34 @@ beforeEach(async () => {
   usePushRequestStore.getState().clearPushRequests();
 });
 
-test("records receipt once and records only confirmed response transitions", () => {
-  const store = usePushRequestStore.getState();
-  store.addPushRequest(request);
-  store.addPushRequest(request);
-  store.updatePushRequestStatus(request.id, PushRequestStatus.Accepted);
-  store.updatePushRequestStatus(request.id, PushRequestStatus.Declined);
-  expect(
-    useActivityStore.getState().activities.map((entry) => entry.type),
-  ).toEqual([ActivityType.PushApproved, ActivityType.PushReceived]);
-});
+test.each([
+  [
+    PushRequestStatus.Accepted,
+    ActivityType.PushApproved,
+    PushRequestStatus.Declined,
+  ],
+  [
+    PushRequestStatus.Declined,
+    ActivityType.PushDenied,
+    PushRequestStatus.Accepted,
+  ],
+] as const)(
+  "records receipt once and keeps the first confirmed %s response",
+  (status, type, laterStatus) => {
+    const store = usePushRequestStore.getState();
+    store.addPushRequest(request);
+    store.addPushRequest(request);
+    store.updatePushRequestStatus(request.id, status);
+    store.updatePushRequestStatus(request.id, laterStatus);
+    expect(useActivityStore.getState().activities).toMatchObject([
+      { type, id: `response-${request.serial}-${request.id}` },
+      {
+        type: ActivityType.PushReceived,
+        id: `received-${request.serial}-${request.id}`,
+      },
+    ]);
+  },
+);
 
 test("a failed response does not appear as an approval or denial", () => {
   const store = usePushRequestStore.getState();

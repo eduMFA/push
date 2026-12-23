@@ -4,13 +4,19 @@ export type ChallengePollingResult = {
   success: boolean;
   challenges: PushRequest[];
   imageUrl?: string;
-  tokenResults?: TokenChallengePollingResult[];
   error?: Error;
 };
 
-export type TokenChallengePollingResult = {
+export type TokenChallengePollingResult = Omit<
+  ChallengePollingResult,
+  "challenges"
+> & {
   tokenId: string;
-  success: boolean;
-  imageUrl?: string;
-  error?: Error;
+};
+
+export type AllChallengesPollingResult = Omit<
+  ChallengePollingResult,
+  "imageUrl"
+> & {
+  tokenResults: TokenChallengePollingResult[];
 };

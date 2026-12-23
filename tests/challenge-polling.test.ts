@@ -159,6 +159,41 @@ test("filters invalid signatures while keeping valid challenges", async () => {
     ).challenges.map((challenge) => challenge.nonce),
   ).toEqual(["third"]);
 });
+test("skips malformed entries without losing valid challenges in the same poll", async () => {
+  fetchMock.mockResolvedValue(
+    response(200, {
+      result: {
+        value: [
+          null,
+          { ...request, question: 1 },
+          { ...request, signature: "!" },
+          { ...request, sslverify: true, status: "accepted", extra: "ignore" },
+        ],
+      },
+    }),
+  );
+  const result = await pollChallengesForToken({
+    ...token,
+    serverPublicKey: "key",
+  });
+  expect(result.challenges).toEqual([
+    { ...request, id: `poll-nonce-${Date.now()}`, sentAt: Date.now() },
+  ]);
+  expect(verifyMessage).toHaveBeenCalledTimes(1);
+  expect(verifyMessage).toHaveBeenCalledWith(
+    "nonce|https://example.org/push|serial|Sign in?|Login|1",
+    "Zg==",
+    "key",
+  );
+});
+test("treats a malformed challenge list as a failed poll", async () => {
+  fetchMock.mockResolvedValue(response(200, { result: { value: {} } }));
+  expect(await pollChallengesForToken(token)).toMatchObject({
+    success: false,
+    challenges: [],
+    error: expect.any(Error),
+  });
+});
 test("returns empty aggregate when no completed tokens exist", async () => {
   await expect(pollAllChallenges([token])).resolves.toEqual({
     success: true,

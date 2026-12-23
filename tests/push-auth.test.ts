@@ -8,7 +8,12 @@ import {
   playNotificationWarningHaptic,
 } from "@/utils/haptics";
 import { PushRequestStatus } from "@/types/push-request";
-import { token, request as requestFixture, response } from "./fixtures";
+import {
+  deferred,
+  token,
+  request as requestFixture,
+  response,
+} from "./fixtures";
 
 jest.mock("@/utils/rsa", () => ({ signMessage: jest.fn() }));
 jest.mock("@/utils/haptics", () => ({
@@ -37,6 +42,19 @@ test("does not sign or submit a request at its expiry boundary", async () => {
   expect(signMessage).not.toHaveBeenCalled();
   expect(fetchMock).not.toHaveBeenCalled();
 });
+test("does not sign for another token or while the same response is in flight", async () => {
+  const pending = deferred<string>();
+  jest.mocked(signMessage).mockReturnValueOnce(pending.promise);
+  const first = handlePushAuthRequest(request, token);
+  expect((await handlePushAuthRequest(request, token)).success).toBe(false);
+  expect(
+    (await handlePushAuthRequest(request, { ...token, id: "other" })).success,
+  ).toBe(false);
+  expect(signMessage).toHaveBeenCalledTimes(1);
+  pending.resolve("Zg==");
+  await expect(first).resolves.toEqual({ success: true });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
 
 test("does not submit a request that expires while signing", async () => {
   const now = jest.spyOn(Date, "now").mockReturnValue(request.sentAt + 119_999);
@@ -48,13 +66,20 @@ test("does not submit a request that expires while signing", async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-test("does not treat HTTP 200 with a rejected signature as approval", async () => {
-  fetchMock.mockResolvedValue(
-    response(200, { result: { status: true, value: false } }),
-  );
-  expect((await handlePushAuthRequest(request, token)).success).toBe(false);
-  expect(playNotificationSuccessHaptic).not.toHaveBeenCalled();
-});
+test.each([
+  null,
+  {},
+  { result: { status: true, value: false } },
+  { result: { status: false, value: true } },
+  { result: { status: true, value: "true" } },
+])(
+  "requires explicit server approval after HTTP 200, received %p",
+  async (body) => {
+    fetchMock.mockResolvedValue(response(200, body));
+    expect((await handlePushAuthRequest(request, token)).success).toBe(false);
+    expect(playNotificationSuccessHaptic).not.toHaveBeenCalled();
+  },
+);
 
 test.each([PushRequestStatus.Accepted, PushRequestStatus.Declined])(
   "signs and submits %s response",

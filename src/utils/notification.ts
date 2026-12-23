@@ -9,8 +9,11 @@ import type {
   NotificationResponseData,
   PushRequestHandler,
 } from "@/types/notification";
-import type { PushRequest, PushRequestData } from "@/types/push-request";
-import { PushRequestStatus } from "@/types/push-request";
+import type { PushRequest } from "@/types/push-request";
+import {
+  createPendingPushRequest,
+  validatePushRequestData,
+} from "@/utils/push-request";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import type { RemoteMessage } from "@react-native-firebase/messaging";
@@ -77,83 +80,29 @@ export async function setupNotificationCategories() {
   );
 }
 
-/**
- * Validates that the notification data contains all required fields for a push authentication request
- */
-export function validatePushRequestData(
-  data: unknown,
-): data is PushRequestData {
-  if (!data || typeof data !== "object") {
-    return false;
-  }
+export { validatePushRequestData };
 
-  const d = data as Record<string, unknown>;
-
-  return (
-    typeof d.nonce === "string" &&
-    typeof d.question === "string" &&
-    typeof d.serial === "string" &&
-    typeof d.signature === "string" &&
-    typeof d.sslverify === "string" &&
-    typeof d.title === "string" &&
-    typeof d.url === "string"
-  );
-}
-
-/**
- * Parses a Firebase message into a PushRequest object
- * Returns null if the message is not a valid push authentication notification
- */
+// Android has no top-level category and APNs metadata is optional on iOS.
 export function parsePushRequest(message: RemoteMessage): PushRequest | null {
   const { data, messageId, sentTime } = message;
+  if (!validatePushRequestData(data)) return null;
 
-  // Android messages have no top-level category; on iOS it is optional APNs metadata.
-  // Identify authentication requests by their payload. The receiver verifies the signature.
-  // Validate the data structure
-  if (!validatePushRequestData(data)) {
-    console.error("Invalid push request data structure", data);
-    return null;
-  }
-
-  // Create the PushRequest object
-  const pushRequest: PushRequest = {
-    id: messageId || `${data.nonce}-${Date.now()}`, // Fallback id if messageId is missing
-    status: PushRequestStatus.Pending,
-    sentAt: sentTime || Date.now(),
-    nonce: data.nonce,
-    question: data.question,
-    serial: data.serial,
-    signature: data.signature,
-    sslverify: data.sslverify,
-    title: data.title,
-    url: data.url,
-  };
-
-  return pushRequest;
+  const now = Date.now();
+  return createPendingPushRequest(
+    data,
+    messageId || `${data.nonce}-${now}`,
+    sentTime || now,
+  );
 }
 
 export function parsePushRequestFromNotificationData(
   data: unknown,
   fallbackId: string,
-  sentAt: number = Date.now(),
+  sentAt = Date.now(),
 ): PushRequest | null {
-  if (!validatePushRequestData(data)) {
-    console.error("Invalid push request notification data", data);
-    return null;
-  }
-
-  return {
-    id: fallbackId,
-    status: PushRequestStatus.Pending,
-    sentAt,
-    nonce: data.nonce,
-    question: data.question,
-    serial: data.serial,
-    signature: data.signature,
-    sslverify: data.sslverify,
-    title: data.title,
-    url: data.url,
-  };
+  return validatePushRequestData(data)
+    ? createPendingPushRequest(data, fallbackId, sentAt)
+    : null;
 }
 
 export function getNotificationResponseData(
@@ -200,33 +149,19 @@ export function getNotificationResponseKey(
   return `${identifier}:${response.actionIdentifier}`;
 }
 
-/**
- * Add a listener for messages received while the app is in the foreground
- * Parses the message and returns a PushRequest if valid
- */
-export function addMessageListener(handler: PushRequestHandler) {
-  return onMessage(getMessaging(), async (message) => {
-    console.log("Foreground message received:", message);
-
-    const pushRequest = parsePushRequest(message);
-    if (pushRequest) {
-      handler(pushRequest);
-    }
-  });
+function handleRemoteMessage(handler: PushRequestHandler) {
+  return async (message: RemoteMessage) => {
+    const request = parsePushRequest(message);
+    if (request) await handler(request);
+  };
 }
 
-/**
- * Add a listener for messages received while the app is in the background
- */
-export function addBackgroundMessageHandler(handler: PushRequestHandler) {
-  setBackgroundMessageHandler(getMessaging(), async (message) => {
-    console.log("Background message received:", message);
+export function addMessageListener(handler: PushRequestHandler) {
+  return onMessage(getMessaging(), handleRemoteMessage(handler));
+}
 
-    const pushRequest = parsePushRequest(message);
-    if (pushRequest) {
-      handler(pushRequest);
-    }
-  });
+export function addBackgroundMessageHandler(handler: PushRequestHandler) {
+  setBackgroundMessageHandler(getMessaging(), handleRemoteMessage(handler));
 }
 
 /**
@@ -242,7 +177,6 @@ export function setupForegroundNotificationHandler(
       const notification = response.notification;
 
       if (action) {
-        console.log("User pressed an action:", action, notification);
         handler(action, notification);
       }
     },

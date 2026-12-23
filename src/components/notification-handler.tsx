@@ -1,10 +1,11 @@
 import { useNotifications } from "@/hooks/use-notifications";
-import { useToken } from "@/hooks/use-token";
 import {
   findTokenForPushRequest,
   handlePushAuthRequest,
 } from "@/services/push-auth";
 import { usePushRequestStore } from "@/stores/push-request";
+import { useTokenStore } from "@/stores/token";
+import type { NotificationAction } from "@/types/notification";
 import type { PushRequest } from "@/types/push-request";
 import { PushRequestStatus } from "@/types/push-request";
 import { isPushRequestExpired } from "@/utils/push-request";
@@ -19,7 +20,6 @@ import { PushRequestPopup } from "./push-request-popup";
  */
 export function NotificationHandler() {
   const { t } = useLingui();
-  const { tokens } = useToken();
   const { pushRequests, updatePushRequestStatus } = usePushRequestStore();
   const responding = useRef(new Set<string>());
 
@@ -66,7 +66,10 @@ export function NotificationHandler() {
 
       responding.current.add(request.id);
       try {
-        const token = findTokenForPushRequest(request, tokens);
+        const token = findTokenForPushRequest(
+          request,
+          useTokenStore.getState().tokens,
+        );
         const result =
           token && (await handlePushAuthRequest({ ...request, sentAt }, token));
         if (result?.success) {
@@ -86,20 +89,22 @@ export function NotificationHandler() {
         responding.current.delete(request.id);
       }
     },
-    [t, tokens, updatePushRequestStatus],
+    [t, updatePushRequestStatus],
   );
 
-  useNotifications(async (action, pushRequest) => {
-    console.log("User action:", action, pushRequest);
+  const handleNotificationAction = useCallback(
+    (action: NotificationAction, pushRequest: PushRequest) => {
+      if (action === "TAP") return;
 
-    if (action === "TAP") return;
-
-    const status =
-      action === "ACCEPT"
-        ? PushRequestStatus.Accepted
-        : PushRequestStatus.Declined;
-    await handleRequest({ ...pushRequest, status });
-  });
+      const status =
+        action === "ACCEPT"
+          ? PushRequestStatus.Accepted
+          : PushRequestStatus.Declined;
+      void handleRequest({ ...pushRequest, status });
+    },
+    [handleRequest],
+  );
+  useNotifications(handleNotificationAction);
 
   return <PushRequestPopup requests={pushRequests} onAction={handleRequest} />;
 }

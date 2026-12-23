@@ -1,7 +1,6 @@
-import type { PushRequest } from "@/types/push-request";
 import { useActivityStore } from "@/stores/activity";
 import { ActivityType } from "@/types/activity";
-import { PushRequestStatus } from "@/types/push-request";
+import { type PushRequest, PushRequestStatus } from "@/types/push-request";
 import {
   getPushRequestDeadline,
   isPushRequestExpired,
@@ -57,11 +56,22 @@ function pruneHandledRequests(requests: StoredPushRequest[], now: number) {
   );
 }
 
-function recordPushExpiry(request: PushRequest, timestamp: number) {
+const activityIdPrefix = {
+  [ActivityType.PushReceived]: "received",
+  [ActivityType.PushExpired]: "expired",
+  [ActivityType.PushApproved]: "response",
+  [ActivityType.PushDenied]: "response",
+};
+
+function recordPushActivity(
+  request: PushRequest,
+  type: keyof typeof activityIdPrefix,
+  timestamp: number,
+) {
   useActivityStore.getState().addActivity({
-    id: `expired-${request.serial}-${request.id}`,
+    id: `${activityIdPrefix[type]}-${request.serial}-${request.id}`,
     tokenId: request.serial,
-    type: ActivityType.PushExpired,
+    type,
     timestamp,
     pushRequestId: request.id,
     title: request.title || undefined,
@@ -75,98 +85,77 @@ export const usePushRequestStore = create(
 
       clearPushRequests: () => set({ pushRequests: [] }),
 
-      addPushRequest: (request: PushRequest) => {
-        const existingRequests = get().pushRequests;
-        // Check if request with same id or nonce already exists
-        const requestExists = existingRequests.some(
-          (r) => r.id === request.id || r.nonce === request.nonce,
+      addPushRequest: (request) => {
+        const { pushRequests } = get();
+        const duplicate = pushRequests.some(
+          (item) => item.id === request.id || item.nonce === request.nonce,
         );
-        if (!requestExists) {
-          const now = Date.now();
-          const status =
-            request.status === PushRequestStatus.Pending &&
-            isPushRequestExpired(request.sentAt, now)
-              ? PushRequestStatus.Expired
-              : request.status;
-          const storedRequest =
-            status === PushRequestStatus.Pending
-              ? request
-              : { ...request, status, handledAt: now };
-          set({
-            pushRequests: pruneHandledRequests(
-              [...existingRequests, storedRequest],
-              now,
-            ),
-          });
-          useActivityStore.getState().addActivity({
-            id: `received-${request.serial}-${request.id}`,
-            tokenId: request.serial,
-            type: ActivityType.PushReceived,
-            timestamp: now,
-            pushRequestId: request.id,
-            title: request.title || undefined,
-          });
-          if (storedRequest.status === PushRequestStatus.Expired) {
-            recordPushExpiry(storedRequest, now);
-          }
-          return true;
-        }
+        if (duplicate) return false;
 
-        return false;
-      },
-
-      updatePushRequestStatus: (id: string, status: PushRequestStatus) => {
-        const existingRequests = get().pushRequests;
-        const request = existingRequests.find((item) => item.id === id);
-        if (!request || request.status !== PushRequestStatus.Pending) return;
         const now = Date.now();
-        const updatedRequests = existingRequests.map((r) =>
-          r.id === id && status !== PushRequestStatus.Pending
-            ? { ...r, status, handledAt: now }
-            : r,
-        );
-        set({ pushRequests: pruneHandledRequests(updatedRequests, now) });
+        const status =
+          request.status === PushRequestStatus.Pending &&
+          isPushRequestExpired(request.sentAt, now)
+            ? PushRequestStatus.Expired
+            : request.status;
+        const stored =
+          status === PushRequestStatus.Pending
+            ? request
+            : { ...request, status, handledAt: now };
+        set({
+          pushRequests: pruneHandledRequests([...pushRequests, stored], now),
+        });
+
+        recordPushActivity(request, ActivityType.PushReceived, now);
         if (status === PushRequestStatus.Expired) {
-          recordPushExpiry(request, now);
-        } else if (
-          status === PushRequestStatus.Accepted ||
-          status === PushRequestStatus.Declined
-        ) {
-          useActivityStore.getState().addActivity({
-            id: `response-${request.serial}-${request.id}`,
-            tokenId: request.serial,
-            type:
-              status === PushRequestStatus.Accepted
-                ? ActivityType.PushApproved
-                : ActivityType.PushDenied,
-            timestamp: now,
-            pushRequestId: request.id,
-            title: request.title || undefined,
-          });
+          recordPushActivity(request, ActivityType.PushExpired, now);
+        }
+        return true;
+      },
+
+      updatePushRequestStatus: (id, status) => {
+        const { pushRequests, getPushRequestById } = get();
+        const request = getPushRequestById(id);
+        if (request?.status !== PushRequestStatus.Pending) return;
+
+        const now = Date.now();
+        const updated = pushRequests.map((item) =>
+          item.id === id && status !== PushRequestStatus.Pending
+            ? { ...item, status, handledAt: now }
+            : item,
+        );
+        set({ pushRequests: pruneHandledRequests(updated, now) });
+
+        switch (status) {
+          case PushRequestStatus.Expired:
+            recordPushActivity(request, ActivityType.PushExpired, now);
+            break;
+          case PushRequestStatus.Accepted:
+            recordPushActivity(request, ActivityType.PushApproved, now);
+            break;
+          case PushRequestStatus.Declined:
+            recordPushActivity(request, ActivityType.PushDenied, now);
+            break;
         }
       },
 
-      removePushRequest: (id: string) => {
-        const existingRequests = get().pushRequests;
-        const updatedRequests = existingRequests.filter((r) => r.id !== id);
-        set({ pushRequests: updatedRequests });
-      },
+      removePushRequest: (id) =>
+        set(({ pushRequests }) => ({
+          pushRequests: pushRequests.filter((request) => request.id !== id),
+        })),
 
-      removePushRequestsForToken: (tokenId: string) => {
+      removePushRequestsForToken: (tokenId) =>
         set(({ pushRequests }) => ({
           pushRequests: pushRequests.filter(
             (request) => request.serial !== tokenId,
           ),
-        }));
-      },
+        })),
 
-      getPushRequestById: (id: string) => {
-        return get().pushRequests.find((r) => r.id === id);
-      },
+      getPushRequestById: (id) =>
+        get().pushRequests.find((request) => request.id === id),
 
-      getPushRequestByNonce: (nonce: string) => {
-        return get().pushRequests.find((r) => r.nonce === nonce);
-      },
+      getPushRequestByNonce: (nonce) =>
+        get().pushRequests.find((request) => request.nonce === nonce),
 
       getPendingPushRequests: () => {
         const now = Date.now();
@@ -199,7 +188,7 @@ export const usePushRequestStore = create(
         ) {
           set({ pushRequests: retainedRequests });
           for (const request of expiredRequests) {
-            recordPushExpiry(request, now);
+            recordPushActivity(request, ActivityType.PushExpired, now);
           }
         }
         return retainedRequests.reduce((nextDeadline, request) => {

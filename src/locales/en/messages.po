@@ -21,7 +21,7 @@ msgstr "{totalPending} requests are waiting. Review each one separately."
 msgid "About"
 msgstr "About"
 
-#: src/utils/notification.ts:62
+#: src/utils/notification.ts:65
 msgid "Accept"
 msgstr "Accept"
 
@@ -166,7 +166,7 @@ msgstr "Crash and error reports"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/utils/notification.ts:70
+#: src/utils/notification.ts:73
 msgid "Decline"
 msgstr "Decline"
 
@@ -249,7 +249,7 @@ msgstr "Enrolled"
 msgid "Enrollment completed"
 msgstr "Enrollment completed"
 
-#: src/services/token-rollout.ts:106
+#: src/services/token-rollout.ts:66
 msgid "Enrollment expired. Scan a new enrollment QR code."
 msgstr "Enrollment expired. Scan a new enrollment QR code."
 
@@ -626,7 +626,7 @@ msgstr "Request delivery"
 msgid "Requests are checked when you open the app or refresh the token list."
 msgstr "Requests are checked when you open the app or refresh the token list."
 
-#: src/components/notification-handler.tsx:81
+#: src/components/notification-handler.tsx:84
 msgid "Response failed"
 msgstr "Response failed"
 
@@ -855,7 +855,7 @@ msgstr "Version {itemVersion} · {itemLicense}"
 msgid "View all activity"
 msgstr "View all activity"
 
-#: src/components/notification-handler.tsx:82
+#: src/components/notification-handler.tsx:85
 msgid "We couldn’t confirm your response. Check your connection, then start a new sign-in."
 msgstr "We couldn’t confirm your response. Check your connection, then start a new sign-in."
 
