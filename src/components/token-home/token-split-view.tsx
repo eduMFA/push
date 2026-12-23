@@ -9,6 +9,7 @@ import {
   Menu,
   NavigationSplitView,
   type NavigationSplitViewColumn,
+  type NavigationSplitViewVisibility,
   RNHostView,
   Toolbar,
   ToolbarItem,
@@ -33,6 +34,8 @@ type TokenSplitViewProps = {
   children: ReactElement;
   token: PushToken;
   compactColumn: NavigationSplitViewColumn;
+  columnVisibility: NavigationSplitViewVisibility;
+  onColumnVisibilityChange: (visibility: NavigationSplitViewVisibility) => void;
   onCompactColumnChange: (column: NavigationSplitViewColumn) => void;
   devMenuSections: DevMenuSection[];
   searchText: string;
@@ -46,6 +49,8 @@ export function TokenSplitView({
   children,
   token,
   compactColumn,
+  columnVisibility,
+  onColumnVisibilityChange,
   onCompactColumnChange,
   devMenuSections,
   searchText,
@@ -64,12 +69,16 @@ export function TokenSplitView({
       <NavigationSplitView
         modifiers={[navigationSplitViewStyle("balanced")]}
         preferredCompactColumn={compactColumn}
+        columnVisibility={columnVisibility}
+        onColumnVisibilityChange={onColumnVisibilityChange}
         onPreferredCompactColumnChange={onCompactColumnChange}
       >
         <NavigationSplitView.Sidebar>
           <Toolbar
             modifiers={[
+              background(theme.background),
               navigationTitle("Tokens"),
+              navigationBarTitleDisplayMode("large"),
               navigationSplitViewColumnWidth({
                 min: 280,
                 ideal: 350,
@@ -93,7 +102,10 @@ export function TokenSplitView({
                 />
               </ToolbarItem>
               {__DEV__ && (
-                <ToolbarItem placement="topBarTrailing">
+                <ToolbarItem
+                  placement="topBarTrailing"
+                  visibilityPriority="low"
+                >
                   <Menu
                     label="DEV"
                     systemImage="hammer.fill"

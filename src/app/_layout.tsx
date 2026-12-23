@@ -1,7 +1,11 @@
 import { NotificationHandler } from "@/components/notification-handler";
 import { OnboardingSequence } from "@/components/onboarding-sequence";
 import { ThemedText } from "@/components/themed-text";
-import { isIPad, Typography, useInterFonts } from "@/constants/theme";
+import {
+  supportsAdaptiveSplitView,
+  Typography,
+  useInterFonts,
+} from "@/constants/theme";
 import { useChallengePolling } from "@/hooks/use-challenge-polling";
 import { useHandleTokenUri } from "@/hooks/use-handle-token-uri";
 import { useTheme } from "@/hooks/use-theme";
@@ -240,7 +244,7 @@ function RootLayoutContent() {
             title: "",
             presentation:
               Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && !isIPad
+                ? isLiquidGlassAvailable() && !supportsAdaptiveSplitView
                   ? "formSheet"
                   : "modal"
                 : "modal",
@@ -274,7 +278,7 @@ function RootLayoutContent() {
             title: "",
             presentation:
               Platform.OS === "ios"
-                ? isLiquidGlassAvailable() && !isIPad
+                ? isLiquidGlassAvailable() && !supportsAdaptiveSplitView
                   ? "formSheet"
                   : "modal"
                 : "modal",
@@ -296,7 +300,7 @@ function RootLayoutContent() {
         <Stack.Screen
           name="token/[tokenId]"
           options={{
-            presentation: isIPad ? "modal" : "card",
+            presentation: supportsAdaptiveSplitView ? "modal" : "card",
             headerTransparent: Platform.OS === "ios" ? true : false,
             title: "",
             contentStyle: {

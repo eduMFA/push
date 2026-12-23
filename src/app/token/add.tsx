@@ -40,7 +40,7 @@ export default function AddToken() {
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
   const theme = useTheme();
   const { height, width } = useWindowDimensions();
-  const { bottom, top } = useSafeAreaInsets();
+  const { bottom, top, left, right } = useSafeAreaInsets();
   const [contentSize, setContentSize] = useState({
     height: height - top - bottom,
     width,
@@ -48,9 +48,13 @@ export default function AddToken() {
   const layoutScale = getResponsiveScale(contentSize.width, contentSize.height);
   const uploadButtonSize =
     layoutScale < 0.95 || contentSize.width >= 600 ? "compact" : "expanded";
-  const contentGap = Spacing.lg + Spacing.sm * layoutScale;
+  const shortSheet = contentSize.height < 520;
+  const sideBySide = shortSheet && contentSize.width - left - right >= 560;
+  const contentGap = shortSheet
+    ? Spacing.sm
+    : Spacing.lg + Spacing.sm * layoutScale;
   const contentTopPadding =
-    Platform.OS === "ios" ? 56 + Spacing.md : Spacing.md;
+    Platform.OS === "ios" && !shortSheet ? 56 + Spacing.md : Spacing.md;
   const borderColor = theme.border;
   const transparentColor = theme.transparent;
   const tabBarBackgroundColor = theme.background;
@@ -110,30 +114,42 @@ export default function AddToken() {
     });
   }, []);
 
+  const title = (
+    <View collapsable={false}>
+      <ThemedText
+        fontWeight="bold"
+        fontSize={Typography.fontSize28 * layoutScale}
+        maxFontSizeMultiplier={1.15}
+        style={styles.title}
+      >
+        <Trans>Pair new Push Token</Trans>
+      </ThemedText>
+    </View>
+  );
+
   const content = (
-    <SafeAreaView edges={["bottom", "left", "right"]} style={styles.safeArea}>
+    <SafeAreaView
+      edges={
+        shortSheet
+          ? ["bottom", "left", "right", "top"]
+          : ["bottom", "left", "right"]
+      }
+      style={styles.safeArea}
+    >
       <ScrollView
         alwaysBounceVertical={false}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           readableContent,
           styles.container,
+          sideBySide && styles.columns,
           {
-            gap: contentGap,
+            gap: sideBySide ? Spacing.xl : contentGap,
             paddingTop: contentTopPadding,
           },
         ]}
       >
-        <View collapsable={false}>
-          <ThemedText
-            fontWeight="bold"
-            fontSize={Typography.fontSize28 * layoutScale}
-            maxFontSizeMultiplier={1.15}
-            style={styles.title}
-          >
-            <Trans>Pair new Push Token</Trans>
-          </ThemedText>
-        </View>
+        {!sideBySide && title}
         <View style={styles.scanner}>
           {shouldShowPermissionSplash ? (
             <CameraPermissionSplash
@@ -149,26 +165,32 @@ export default function AddToken() {
             />
           )}
         </View>
-        <View style={[styles.splitter, { gap: Spacing.lg * layoutScale }]}>
-          <View
-            style={[styles.splitterLine, { backgroundColor: borderColor }]}
-          />
-          <ThemedText
-            themeColor="textSecondary"
-            fontSize={Typography.fontSize16 * layoutScale}
-            fontWeight="bold"
-            maxFontSizeMultiplier={1.15}
-          >
-            <Trans>OR</Trans>
-          </ThemedText>
-          <View
-            style={[styles.splitterLine, { backgroundColor: borderColor }]}
+        <View style={sideBySide ? styles.actionsColumn : { gap: contentGap }}>
+          {sideBySide ? (
+            title
+          ) : (
+            <View style={[styles.splitter, { gap: Spacing.lg * layoutScale }]}>
+              <View
+                style={[styles.splitterLine, { backgroundColor: borderColor }]}
+              />
+              <ThemedText
+                themeColor="textSecondary"
+                fontSize={Typography.fontSize16 * layoutScale}
+                fontWeight="bold"
+                maxFontSizeMultiplier={1.15}
+              >
+                <Trans>OR</Trans>
+              </ThemedText>
+              <View
+                style={[styles.splitterLine, { backgroundColor: borderColor }]}
+              />
+            </View>
+          )}
+          <UploadQRCodeButton
+            onQRCodeScanned={handleQRCodeScanned}
+            size={uploadButtonSize}
           />
         </View>
-        <UploadQRCodeButton
-          onQRCodeScanned={handleQRCodeScanned}
-          size={uploadButtonSize}
-        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -194,6 +216,8 @@ export default function AddToken() {
 }
 
 const styles = StyleSheet.create({
+  actionsColumn: { flex: 1, gap: Spacing.xl, justifyContent: "center" },
+  columns: { flexDirection: "row" },
   container: {
     flexGrow: 1,
     paddingBottom: Spacing.lg,

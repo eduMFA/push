@@ -7,7 +7,13 @@ import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { SymbolView } from "expo-symbols";
-import { ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export function EmptyTokenList({
   dismissKeyboard,
@@ -18,23 +24,35 @@ export function EmptyTokenList({
   showAddButton: boolean;
   onAddToken: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const { left, right, bottom } = useSafeAreaInsets();
   const { t } = useLingui();
-  const buttonWidth = Math.min(320, width - Spacing.xl * 2);
+  const buttonWidth = Math.min(320, width - left - right - Spacing.xl * 2);
 
   return (
     <ScrollView
       alwaysBounceVertical={false}
+      centerContent
+      contentInsetAdjustmentBehavior="automatic"
       onTouchStart={dismissKeyboard}
-      contentContainerStyle={styles.noTokenContainer}
+      contentContainerStyle={[
+        styles.noTokenContainer,
+        {
+          paddingLeft: left + Spacing.xl,
+          paddingRight: right + Spacing.xl,
+          paddingBottom: bottom + Spacing.xl,
+        },
+      ]}
     >
-      <ThemedView type="backgroundSecondary" style={styles.noTokenIcon}>
-        <SymbolView
-          name={{ ios: "lock.shield", android: "shield_lock" }}
-          size={36}
-          tintColor={StaticColors.grey}
-        />
-      </ThemedView>
+      {height >= 440 && (
+        <ThemedView type="backgroundSecondary" style={styles.noTokenIcon}>
+          <SymbolView
+            name={{ ios: "lock.shield", android: "shield_lock" }}
+            size={36}
+            tintColor={StaticColors.grey}
+          />
+        </ThemedView>
+      )}
       <ThemedText
         fontSize={Typography.fontSize24}
         fontWeight="semiBold"
@@ -93,7 +111,7 @@ const styles = StyleSheet.create({
   },
   noTokenContainer: {
     alignItems: "center",
-    flexGrow: 1,
+    flexGrow: Platform.OS === "ios" ? 0 : 1,
     justifyContent: "center",
     padding: Spacing.xl,
   },

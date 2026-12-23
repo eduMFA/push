@@ -38,6 +38,7 @@ function TokenScrollView({
 }) {
   const theme = useTheme();
   const backgroundColor = theme.background;
+  const { left, right } = useSafeAreaInsets();
 
   return (
     <Animated.ScrollView
@@ -56,7 +57,10 @@ function TokenScrollView({
       exiting={FadeOut.duration(120)}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       showsVerticalScrollIndicator={false}
-      style={[styles.scroll, { backgroundColor }]}
+      style={[
+        styles.scroll,
+        { backgroundColor, marginLeft: left, marginRight: right },
+      ]}
     >
       {children}
     </Animated.ScrollView>

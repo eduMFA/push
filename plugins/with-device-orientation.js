@@ -1,4 +1,8 @@
-const { withInfoPlist, withMainActivity } = require("expo/config-plugins");
+const {
+  withAppDelegate,
+  withInfoPlist,
+  withMainActivity,
+} = require("expo/config-plugins");
 const {
   mergeContents,
 } = require("@expo/config-plugins/build/utils/generateCode");
@@ -11,6 +15,31 @@ module.exports = function withDeviceOrientation(config) {
     config.modResults.UISupportedInterfaceOrientations = [
       "UIInterfaceOrientationPortrait",
     ];
+    return config;
+  });
+
+  config = withAppDelegate(config, (config) => {
+    const delegate = config.modResults;
+    delegate.contents = mergeContents({
+      src: delegate.contents,
+      tag: "edumfa-device-orientation",
+      anchor: /^@main$/,
+      offset: 0,
+      comment: "//",
+      newSrc: `internal import ExpoDevice
+import UIKit
+
+@available(iOS 27.0, *)
+extension SceneDelegate {
+  @objc(supportedInterfaceOrientationsForWindowScene:)
+  func supportedInterfaceOrientations(for windowScene: UIWindowScene) -> UIInterfaceOrientationMask {
+    // The Duo stays a phone in both poses. Simulator uname reports the host architecture.
+    let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? UIDevice.modelIdentifier
+    let isDuo = model == "iPhone19,4"
+    return UIDevice.current.userInterfaceIdiom == .pad || isDuo ? .all : .portrait
+  }
+}`,
+    }).contents;
     return config;
   });
 
