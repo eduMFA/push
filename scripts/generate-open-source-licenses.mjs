@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -136,5 +142,5 @@ export const OPEN_SOURCE_LICENSES = ${JSON.stringify(licenses, null, 2)} as cons
 `;
 
 mkdirSync(dirname(outputPath), { recursive: true });
-await Bun.write(outputPath, generatedSource);
+writeFileSync(outputPath, generatedSource);
 console.log(`Generated ${licenses.length} license entries.`);
