@@ -17,7 +17,11 @@ import {
 } from "@/types/token";
 import ForwardMediaSymbol from "@expo/material-symbols/forward_media.xml";
 import { Button, Host, Icon, Row, Text } from "@expo/ui";
-import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
+import {
+  accessibilityLabel,
+  buttonStyle,
+  controlSize,
+} from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
@@ -33,7 +37,7 @@ const ACTIVITY_PREVIEW_SIZE = 5;
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.detailRow}>
+    <View accessible style={styles.detailRow}>
       <ThemedText themeColor="textSecondary" fontSize={Typography.fontSize14}>
         {label}
       </ThemedText>
@@ -94,6 +98,7 @@ export function TokenOverviewContent({
           animated
         />
         <ThemedText
+          accessibilityRole="header"
           fontSize={Typography.fontSize28}
           fontWeight="bold"
           style={styles.heroTitle}
@@ -119,11 +124,15 @@ export function TokenOverviewContent({
           description={i18n._(rolloutFailureDetails.description)}
         >
           <View style={styles.nativeButton}>
-            <Host matchContents>
+            <Host matchContents={{ vertical: true }} style={styles.retryHost}>
               <Button
                 label={t`Retry Rollout`}
                 onPress={onRetryRollout}
-                modifiers={[controlSize("regular"), buttonStyle("glass")]}
+                modifiers={[
+                  accessibilityLabel(t`Retry Rollout`),
+                  controlSize("regular"),
+                  buttonStyle("glass"),
+                ]}
               >
                 <Row alignment="center" spacing={6}>
                   <Icon
@@ -131,9 +140,8 @@ export function TokenOverviewContent({
                       ios: "arrow.clockwise",
                       android: ForwardMediaSymbol,
                     })}
-                    accessibilityLabel={t`Retry Rollout`}
                   />
-                  <Text numberOfLines={1}>{t`Retry Rollout`}</Text>
+                  <Text>{t`Retry Rollout`}</Text>
                 </Row>
               </Button>
             </Host>
@@ -193,11 +201,16 @@ export function TokenOverviewContent({
               >
                 {t`Request delivery`}
               </ThemedText>
-              <View style={styles.deliveryValue}>
+              <View
+                accessible
+                accessibilityLabel={t`Poll only`}
+                style={styles.deliveryValue}
+              >
                 <PollOnlyIcon />
                 <ThemedText
                   fontSize={Typography.fontSize16}
                   fontWeight="semiBold"
+                  style={styles.deliveryText}
                 >
                   {t`Poll only`}
                 </ThemedText>
@@ -288,6 +301,7 @@ const styles = StyleSheet.create({
   deliveryDescription: {
     lineHeight: 20,
   },
+  deliveryText: { flexShrink: 1 },
   deliveryValue: {
     alignItems: "center",
     flexDirection: "row",
@@ -323,6 +337,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     marginTop: Spacing.lg,
   },
+  retryHost: { width: "100%" },
   section: {
     gap: Spacing.md,
   },

@@ -11,15 +11,18 @@ import { NotificationNotice } from "@/components/token-home/notification-notice"
 import { TokenSplitView } from "@/components/token-home/token-split-view";
 import { TokenListItem } from "@/components/token-list-item";
 import {
+  MAX_INLINE_FONT_SCALE,
   isAndroidTablet,
   readableContent,
   Spacing,
-  supportsAdaptiveSplitView,
+  canUseSplitView,
 } from "@/constants/theme";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useDeleteTokenConfirmation } from "@/hooks/use-delete-token-confirmation";
 import { useDevMenu } from "@/hooks/use-dev-menu";
 import { useTheme } from "@/hooks/use-theme";
 import { useTokenRefresh } from "@/hooks/use-token-refresh";
+import { useSettingsStore } from "@/stores/settings";
 import { useTokenStore } from "@/stores/token";
 import type { PushToken } from "@/types/token";
 import { playImpactSoftHaptic } from "@/utils/haptics";
@@ -75,11 +78,16 @@ export default function Tokens() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isAndroidDevMenuVisible, setIsAndroidDevMenuVisible] = useState(false);
   const { bottom, top, left, right } = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { fontScale, width, height } = useWindowDimensions();
   const availableWidth = width - left - right;
   // Leave 368 dp for search and at least 392 dp for token details.
   const sideBySide = availableWidth >= 760;
   const androidSplit = Platform.OS === "android" && sideBySide;
+  const [compactColumn, setCompactColumn] =
+    useState<NavigationSplitViewColumn>("sidebar");
+  // Keep the open detail when folding until the user returns to the list.
+  const supportsAdaptiveSplitView =
+    canUseSplitView(width) || compactColumn === "detail";
   const usesTokenPanes =
     supportsAdaptiveSplitView || androidSplit || isAndroidTablet;
   const theme = useTheme();
@@ -117,11 +125,13 @@ export default function Tokens() {
   const searchText = params?.q?.trim() || "";
   const searchQuery = searchText.toLowerCase();
   const hasTokens = tokens.length > 0;
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
   const inlineAdd =
-    Platform.OS === "android" && availableWidth >= 600 && !hasTokens;
+    Platform.OS === "android" &&
+    (availableWidth >= 600 || largeText) &&
+    !hasTokens;
+  const expandedFab = (!hasTokens || androidSplit) && !largeText;
   const [selectedId, setSelectedId] = useState<string>();
-  const [compactColumn, setCompactColumn] =
-    useState<NavigationSplitViewColumn>("sidebar");
   // Remember the sidebar separately when it overlays the detail and when it fits alongside it.
   const [wideVisibility, setWideVisibility] =
     useState<NavigationSplitViewVisibility>("all");
@@ -136,12 +146,18 @@ export default function Tokens() {
     : undefined;
   const selectToken = useCallback((id: string) => {
     setSelectedId(id);
-    if (supportsAdaptiveSplitView) {
+    if (Platform.OS === "ios") {
       setCompactColumn("detail");
       setNarrowVisibility("detailOnly");
     }
   }, []);
   const { isRefreshing, onRefresh, onScroll } = useTokenRefresh(hasTokens);
+  const { screenReader } = useAccessibility();
+  const showRefreshButton = useSettingsStore(
+    (state) => state.showRefreshButton,
+  );
+  const refreshAction =
+    hasTokens && (screenReader || showRefreshButton) ? onRefresh : undefined;
   const stackHeaderStyle = useMemo(
     () => ({
       backgroundColor: isLiquidGlassAvailable()
@@ -194,7 +210,7 @@ export default function Tokens() {
       >
         <TokenListItem
           token={item}
-          selected={selectedTokenId === item.id}
+          selected={sideBySide && selectedTokenId === item.id}
           onSelect={usesTokenPanes ? selectToken : undefined}
           onEdit={editToken}
           onDelete={confirmDeleteToken}
@@ -208,12 +224,14 @@ export default function Tokens() {
       retryRollout,
       selectToken,
       selectedTokenId,
+      sideBySide,
       usesTokenPanes,
     ],
   );
 
   const toolbarAddButton = (
     <Stack.Toolbar.Button
+      accessibilityLabel={t`Add token`}
       icon="plus"
       variant="prominent"
       onPress={handleOpenAddToken}
@@ -227,7 +245,7 @@ export default function Tokens() {
         large={height >= 540}
         style={{ color: tabBarTintColor }}
       >
-        Tokens
+        {t`Tokens`}
       </Stack.Screen.Title>
       {hasTokens ? (
         <Stack.SearchBar
@@ -256,7 +274,16 @@ export default function Tokens() {
 
       <Stack.Header style={stackHeaderStyle} />
       <Stack.Toolbar placement="right">
+        {refreshAction && (
+          <Stack.Toolbar.Button
+            accessibilityLabel={t`Refresh`}
+            disabled={isRefreshing}
+            icon="arrow.clockwise"
+            onPress={refreshAction}
+          />
+        )}
         <Stack.Toolbar.Button
+          accessibilityLabel={t`Settings`}
           icon={Icon.select({
             ios: "gearshape",
             android: SettingsSymbol,
@@ -313,6 +340,8 @@ export default function Tokens() {
           query={searchText}
           placeholder={t`Search tokens`}
           searchEnabled={hasTokens}
+          isRefreshing={isRefreshing}
+          onRefresh={refreshAction}
           onFocusChange={setIsSearchFocused}
           onDevMenuPress={
             __DEV__
@@ -371,11 +400,14 @@ export default function Tokens() {
       <AndroidHost matchContents style={androidFabHostStyle}>
         <Box modifiers={[imePadding(), padding(0, 0, 0, fabSpacing)]}>
           <ExtendedFloatingActionButton
-            expanded={!hasTokens || androidSplit}
+            expanded={expandedFab}
             onClick={handleOpenAddToken}
           >
             <ExtendedFloatingActionButton.Icon>
-              <AndroidIcon source={AddSymbol} />
+              <AndroidIcon
+                source={AddSymbol}
+                contentDescription={expandedFab ? undefined : t`Add token`}
+              />
             </ExtendedFloatingActionButton.Icon>
             <ExtendedFloatingActionButton.Text>
               <Text style={styles.fabText}>{t`Add token`}</Text>
@@ -399,6 +431,12 @@ export default function Tokens() {
         contentContainerStyle={[
           readableContent,
           styles.contentContainer,
+          largeText && styles.smallGutters,
+          // Leave room for the sidebar search field as Dynamic Type changes.
+          supportsAdaptiveSplitView &&
+            selectedToken &&
+            sideBySide &&
+            styles.sidebar,
           {
             paddingBottom: Platform.select({
               android: filteredTokens.length > 0 ? 100 + bottom : 0,
@@ -465,7 +503,7 @@ export default function Tokens() {
   if (selectedToken) {
     return (
       <>
-        <Stack.Screen options={{ headerShown: false, title: "Tokens" }} />
+        <Stack.Screen options={{ headerShown: false, title: t`Tokens` }} />
         <TokenSplitView
           token={selectedToken}
           compactColumn={compactColumn}
@@ -479,6 +517,8 @@ export default function Tokens() {
           onAdd={handleOpenAddToken}
           onDelete={confirmDeleteToken}
           onEdit={editToken}
+          onRefresh={refreshAction}
+          isRefreshing={isRefreshing}
           onRetry={retryRollout}
         >
           {list}
@@ -527,6 +567,8 @@ const styles = StyleSheet.create({
   listContainer: {
     flex: 1,
   },
+  sidebar: { paddingTop: Spacing.lg },
+  smallGutters: { paddingHorizontal: Spacing.sm },
   tokenWrapper: {
     marginVertical: Spacing.sm,
   },

@@ -24,7 +24,14 @@ import {
 } from "@react-native-firebase/messaging";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
+
+export function showNotificationSetupError() {
+  Alert.alert(
+    t`Notifications aren't ready yet`,
+    t`Notifications couldn't be set up. Check your connection and device settings, then try again. You can still open the app to check for requests.`,
+  );
+}
 
 export function isNotificationPermissionEnabled(
   settings: Notifications.NotificationPermissionsStatus | null,

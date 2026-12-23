@@ -87,5 +87,6 @@ const styles = StyleSheet.create({
   },
   link: {
     paddingVertical: Spacing.sm,
+    textDecorationLine: "underline",
   },
 });

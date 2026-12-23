@@ -1,7 +1,9 @@
-import { Typography } from "@/constants/theme";
+import { SymbolView } from "@/components/symbol-view";
+import { MAX_INLINE_FONT_SCALE, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import CloseSymbol from "@expo/material-symbols/close.xml";
 import ConstructionSymbol from "@expo/material-symbols/construction.xml";
+import RefreshSymbol from "@expo/material-symbols/refresh.xml";
 import SettingsSymbol from "@expo/material-symbols/settings.xml";
 import {
   AnimatedVisibility,
@@ -21,12 +23,13 @@ import {
 } from "@expo/ui/jetpack-compose";
 import {
   fillMaxWidth,
-  height,
+  defaultMinSize,
   padding,
+  semantics,
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { SymbolView } from "expo-symbols";
+import { useLingui } from "@lingui/react/macro";
 import {
   forwardRef,
   useCallback,
@@ -42,6 +45,7 @@ import {
   StyleSheet,
   TextInput as ReactNativeTextInput,
   type TextInputInstance,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
@@ -51,6 +55,8 @@ import Animated, {
 } from "react-native-reanimated";
 
 const logoSource = require("../../assets/app-icons/icon-monochrome-android.png");
+const usesLegacyAndroidIme =
+  typeof Platform.Version === "number" && Platform.Version < 29;
 
 const iconEnterTransition = EnterTransition.fadeIn({ initialAlpha: 0.6 }).plus(
   EnterTransition.slideInHorizontally({ initialOffsetX: 0.2 }),
@@ -74,9 +80,11 @@ export type AndroidTokenSearchBarHandle = {
 };
 
 type AndroidTokenSearchBarProps = {
+  isRefreshing: boolean;
   onDevMenuPress?: () => void;
   onFocusChange?: (focused: boolean) => void;
   onQueryChange: (query: string) => void;
+  onRefresh?: () => void;
   onSettingsPress: () => void;
   placeholder: string;
   query: string;
@@ -88,9 +96,11 @@ export const AndroidTokenSearchBar = forwardRef<
   AndroidTokenSearchBarProps
 >(function AndroidTokenSearchBar(
   {
+    isRefreshing,
     onDevMenuPress,
     onFocusChange,
     onQueryChange,
+    onRefresh,
     onSettingsPress,
     placeholder,
     query,
@@ -99,6 +109,9 @@ export const AndroidTokenSearchBar = forwardRef<
   forwardedRef,
 ) {
   const theme = useTheme();
+  const { t } = useLingui();
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
   const { onSurface: leadingIconColor } = useMaterialColors();
   const nativeQuery = useNativeState(query);
   const inputRef = useRef<TextFieldRef>(null);
@@ -116,9 +129,6 @@ export const AndroidTokenSearchBar = forwardRef<
     if (wasFocused) {
       isFocusedRef.current = false;
       setIsFocused(false);
-
-      const usesLegacyAndroidIme =
-        typeof Platform.Version === "number" && Platform.Version < 29;
 
       if (usesLegacyAndroidIme) {
         keyboardDismissTargetRef.current?.focus();
@@ -185,12 +195,12 @@ export const AndroidTokenSearchBar = forwardRef<
 
   const containerColor = theme.backgroundSecondary;
 
-  return (
-    <Host style={styles.host}>
+  const searchBar = (
+    <Host matchContents={{ vertical: true }} style={styles.host}>
       <Row
         horizontalArrangement={{ spacedBy: 4 }}
         verticalAlignment="center"
-        modifiers={[fillMaxWidth(), height(56)]}
+        modifiers={[fillMaxWidth(), defaultMinSize({ minHeight: 56 })]}
       >
         {searchEnabled ? (
           <TextField
@@ -216,49 +226,43 @@ export const AndroidTokenSearchBar = forwardRef<
                 dismissInput();
               },
             }}
-            modifiers={[weight(1), height(56)]}
+            modifiers={[
+              weight(1),
+              semantics({ contentDescription: placeholder }),
+            ]}
             onFocusChanged={handleFocusChanged}
             onValueChange={onQueryChange}
           >
-            <TextField.LeadingIcon>
-              <RNHostView matchContents>
-                <View style={styles.leadingIconContainer}>
-                  <ReactNativeTextInput
-                    ref={keyboardDismissTargetRef}
-                    accessibilityElementsHidden
-                    caretHidden
-                    importantForAccessibility="no-hide-descendants"
-                    showSoftInputOnFocus={false}
-                    style={styles.keyboardDismissTarget}
-                  />
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[styles.leadingIcon, logoAnimatedStyle]}
-                  >
-                    <Image
-                      accessibilityLabel="eduMFA Push"
-                      resizeMode="contain"
-                      source={logoSource}
-                      style={[styles.logo, { tintColor: leadingIconColor }]}
-                    />
-                  </Animated.View>
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[styles.leadingIcon, searchAnimatedStyle]}
-                  >
-                    <SymbolView
-                      name={{ ios: "magnifyingglass", android: "search" }}
-                      size={24}
-                      tintColor={leadingIconColor}
-                    />
-                  </Animated.View>
-                </View>
-              </RNHostView>
-            </TextField.LeadingIcon>
+            {!largeText && (
+              <TextField.LeadingIcon>
+                <RNHostView matchContents>
+                  <View aria-hidden style={styles.leadingIconContainer}>
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[styles.leadingIcon, logoAnimatedStyle]}
+                    >
+                      <Image
+                        resizeMode="contain"
+                        source={logoSource}
+                        style={[styles.logo, { tintColor: leadingIconColor }]}
+                      />
+                    </Animated.View>
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[styles.leadingIcon, searchAnimatedStyle]}
+                    >
+                      <SymbolView
+                        name={{ ios: "magnifyingglass", android: "search" }}
+                        size={24}
+                        tintColor={leadingIconColor}
+                      />
+                    </Animated.View>
+                  </View>
+                </RNHostView>
+              </TextField.LeadingIcon>
+            )}
             <TextField.Placeholder>
-              <Text maxLines={1} overflow="ellipsis" style={searchTextStyle}>
-                {placeholder}
-              </Text>
+              <Text style={searchTextStyle}>{placeholder}</Text>
             </TextField.Placeholder>
             <TextField.TrailingIcon>
               <AnimatedVisibility
@@ -268,7 +272,9 @@ export const AndroidTokenSearchBar = forwardRef<
               >
                 <IconButton onClick={handleClose} modifiers={[size(40, 40)]}>
                   <Icon
-                    contentDescription={query ? "Clear search" : "Close search"}
+                    contentDescription={
+                      query ? t`Clear search` : t`Close search`
+                    }
                     source={CloseSymbol}
                     tint={theme.textSecondary}
                     size={22}
@@ -286,6 +292,20 @@ export const AndroidTokenSearchBar = forwardRef<
             eduMFA <Text color={theme.branding}>Push</Text>
           </Text>
         )}
+        {onRefresh && !isFocused && (
+          <IconButton
+            enabled={!isRefreshing}
+            modifiers={[size(48, 48)]}
+            onClick={onRefresh}
+          >
+            <Icon
+              contentDescription={t`Refresh`}
+              source={RefreshSymbol}
+              tint={theme.textSecondary}
+              size={24}
+            />
+          </IconButton>
+        )}
         {onDevMenuPress ? (
           <IconButton onClick={onDevMenuPress} modifiers={[size(48, 48)]}>
             <Icon
@@ -298,7 +318,7 @@ export const AndroidTokenSearchBar = forwardRef<
         ) : null}
         <IconButton onClick={onSettingsPress} modifiers={[size(48, 48)]}>
           <Icon
-            contentDescription="Settings"
+            contentDescription={t`Settings`}
             source={SettingsSymbol}
             tint={theme.textSecondary}
             size={24}
@@ -307,11 +327,27 @@ export const AndroidTokenSearchBar = forwardRef<
       </Row>
     </Host>
   );
+
+  // The keyboard workaround must be available even without a leading icon.
+  return (
+    <>
+      {searchBar}
+      {usesLegacyAndroidIme && (
+        <ReactNativeTextInput
+          ref={keyboardDismissTargetRef}
+          aria-hidden
+          caretHidden
+          showSoftInputOnFocus={false}
+          style={styles.keyboardDismissTarget}
+        />
+      )}
+    </>
+  );
 });
 
 const styles = StyleSheet.create({
   host: {
-    height: 56,
+    minHeight: 56,
     width: "100%",
   },
   keyboardDismissTarget: {

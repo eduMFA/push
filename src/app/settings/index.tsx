@@ -2,37 +2,71 @@ import { SettingsRow } from "@/components/settings-row";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { SETTINGS_LINKS } from "@/constants/settings";
-import { Radii, readableContent, Spacing, Typography } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  MAX_SEGMENTED_FONT_SCALE,
+  Radii,
+  readableContent,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useNotificationStatus } from "@/hooks/use-notifications";
 import { useTheme } from "@/hooks/use-theme";
 import { useSettingsStore, type ThemePreference } from "@/stores/settings";
 import { useTokenStore } from "@/stores/token";
 import { PushTokenRolloutState } from "@/types/token";
+import { showNotificationSetupError } from "@/utils/notification";
 import {
   openAppSettings,
   openExternalLink,
   openWebLink,
 } from "@/utils/open-links";
 import { Host, Switch } from "@expo/ui";
+import { semantics } from "@expo/ui/jetpack-compose/modifiers";
 import { accessibilityLabel } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
 import * as Application from "expo-application";
-import { Stack, useRouter } from "expo-router";
+import { Color, Stack, useRouter } from "expo-router";
 import {
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated from "react-native-reanimated";
+
+function switchLabel(label: string) {
+  return Platform.OS === "android"
+    ? semantics({ contentDescription: label })
+    : accessibilityLabel(label);
+}
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { t } = useLingui();
   const { bottom, left, right } = useSafeAreaInsets();
   const theme = useTheme();
+  const { fontScale, width } = useWindowDimensions();
+  const { increaseContrast, reduceMotion, screenReader } = useAccessibility();
+  const material = Platform.OS === "android" ? Color.android.dynamic : null;
+  const selectionColor = increaseContrast
+    ? theme.branding
+    : (material?.primaryContainer ?? theme.backgroundSecondary);
+  const selectedLabelColor = increaseContrast
+    ? theme.textOnBranding
+    : (material?.onPrimaryContainer ?? theme.text);
+  const selectionTransition = {
+    transitionProperty: "opacity",
+    transitionDuration: reduceMotion || increaseContrast ? 0 : 160,
+  } as const;
+  const stackThemes =
+    fontScale > MAX_SEGMENTED_FONT_SCALE || width - left - right < 350;
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
   const {
     hasPermission,
     isInitialized,
@@ -59,6 +93,12 @@ export default function SettingsScreen() {
   );
   const hapticsEnabled = useSettingsStore((state) => state.hapticsEnabled);
   const themePreference = useSettingsStore((state) => state.themePreference);
+  const showRefreshButton = useSettingsStore(
+    (state) => state.showRefreshButton,
+  );
+  const setShowRefreshButton = useSettingsStore(
+    (state) => state.setShowRefreshButton,
+  );
   const setCrashReportsEnabled = useSettingsStore(
     (state) => state.setCrashReportsEnabled,
   );
@@ -96,6 +136,7 @@ export default function SettingsScreen() {
         contentContainerStyle={[
           readableContent,
           styles.content,
+          largeText && styles.smallGutters,
           { paddingBottom: Spacing.md * 2 + bottom },
         ]}
       >
@@ -104,30 +145,46 @@ export default function SettingsScreen() {
             icon={{ android: "contrast", ios: "circle.lefthalf.filled" }}
             label={t`Theme`}
           />
-          <View style={styles.themeOptions}>
+          <View
+            style={[
+              styles.themeOptions,
+              { backgroundColor: theme.fill },
+              stackThemes && styles.stackedThemes,
+            ]}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t`Theme`}
+          >
             {themeOptions.map((option) => {
               const selected = option.value === themePreference;
               return (
                 <Pressable
                   accessibilityRole="radio"
-                  accessibilityState={{ selected }}
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ checked: selected, selected }}
                   key={option.value}
                   onPress={() => setThemePreference(option.value)}
                   style={[
                     styles.themeOption,
-                    {
-                      backgroundColor: selected ? theme.branding : theme.fill,
-                    },
+                    !stackThemes && styles.inlineOption,
                   ]}
                 >
+                  <Animated.View
+                    pointerEvents="none"
+                    aria-hidden
+                    style={[
+                      styles.themeSelection,
+                      selectionTransition,
+                      !selected && styles.hiddenSelection,
+                      { backgroundColor: selectionColor },
+                    ]}
+                  />
                   <ThemedText
-                    adjustsFontSizeToFit
                     fontSize={Typography.fontSize14}
-                    minimumFontScale={0.7}
-                    numberOfLines={1}
-                    style={{
-                      color: selected ? theme.textOnBranding : theme.text,
-                    }}
+                    fontWeight="semiBold"
+                    style={[
+                      styles.themeLabel,
+                      selected && { color: selectedLabelColor },
+                    ]}
                   >
                     {option.label}
                   </ThemedText>
@@ -153,7 +210,7 @@ export default function SettingsScreen() {
                 <Switch
                   onValueChange={setPushNotificationsEnabled}
                   value={pushNotificationsEnabled}
-                  modifiers={[accessibilityLabel(t`Push notifications`)]}
+                  modifiers={[switchLabel(t`Push notifications`)]}
                 />
               </Host>
             }
@@ -170,14 +227,10 @@ export default function SettingsScreen() {
                 }
                 onPress={
                   canRequestPermission
-                    ? () => {
-                        requestPermissions().catch((error: unknown) => {
-                          console.warn(
-                            "Could not request notification permission.",
-                            error,
-                          );
-                        });
-                      }
+                    ? () =>
+                        void requestPermissions().catch(
+                          showNotificationSetupError,
+                        )
                     : openAppSettings
                 }
               />
@@ -194,7 +247,7 @@ export default function SettingsScreen() {
                 <Switch
                   onValueChange={setHapticsEnabled}
                   value={hapticsEnabled}
-                  modifiers={[accessibilityLabel(t`Haptics`)]}
+                  modifiers={[switchLabel(t`Haptics`)]}
                 />
               </Host>
             }
@@ -207,6 +260,25 @@ export default function SettingsScreen() {
             onPress={openAppSettings}
           />
         </Section>
+
+        {!screenReader && (
+          <Section title={t`Accessibility`}>
+            <SettingsRow
+              icon={{ android: "refresh", ios: "arrow.clockwise" }}
+              label={t`Show refresh button`}
+              detail={t`Tap Refresh to check for sign-in requests without pulling down on the token list.`}
+              trailing={
+                <Host matchContents>
+                  <Switch
+                    onValueChange={setShowRefreshButton}
+                    value={showRefreshButton}
+                    modifiers={[switchLabel(t`Show refresh button`)]}
+                  />
+                </Host>
+              }
+            />
+          </Section>
+        )}
 
         <Section title={t`About`}>
           <SettingsRow
@@ -265,7 +337,7 @@ export default function SettingsScreen() {
                 <Switch
                   onValueChange={setCrashReportsEnabled}
                   value={crashReportsEnabled}
-                  modifiers={[accessibilityLabel(t`Crash and error reports`)]}
+                  modifiers={[switchLabel(t`Crash and error reports`)]}
                 />
               </Host>
             }
@@ -296,6 +368,7 @@ function Section({
   return (
     <View style={styles.section}>
       <ThemedText
+        accessibilityRole="header"
         fontSize={Typography.fontSize14}
         style={styles.sectionTitle}
         themeColor="textSecondary"
@@ -328,25 +401,43 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     marginLeft: process.env.EXPO_OS === "ios" ? 60 : 52,
   },
+  hiddenSelection: { opacity: 0 },
+  inlineOption: { flex: 1 },
   section: {
     gap: Spacing.sm,
   },
   sectionTitle: {
     paddingHorizontal: Spacing.lg,
   },
+  smallGutters: {
+    paddingHorizontal: Spacing.sm,
+  },
+  stackedThemes: { flexDirection: "column" },
+  themeLabel: {
+    flexShrink: 1,
+    textAlign: "center",
+  },
   themeOption: {
     alignItems: "center",
-    borderCurve: "continuous",
-    borderRadius: Radii.md,
-    flex: 1,
-    paddingHorizontal: Spacing.sm,
+    justifyContent: "center",
+    minHeight: 44,
+    paddingHorizontal: Spacing.xs,
     paddingVertical: Spacing.sm,
   },
   themeOptions: {
+    borderCurve: "continuous",
+    borderRadius: Radii.lg,
     flexDirection: "row",
-    gap: Spacing.sm,
-    paddingBottom: Spacing.md,
-    paddingHorizontal: Spacing.lg,
+    marginBottom: Spacing.md,
+    marginHorizontal: Spacing.lg,
+    padding: Spacing.xs,
+  },
+  themeSelection: {
+    ...StyleSheet.absoluteFill,
+    borderCurve: "continuous",
+    borderRadius: Radii.md,
+    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.14)",
+    opacity: 1,
   },
   version: {
     textAlign: "center",

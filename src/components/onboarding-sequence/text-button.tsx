@@ -1,5 +1,4 @@
 import { ThemedText } from "@/components/themed-text";
-import { ONBOARDING_MAX_FONT_SIZE_MULTIPLIER } from "@/constants/onboarding";
 import { Spacing, Typography } from "@/constants/theme";
 import { Pressable, StyleSheet, type ColorValue } from "react-native";
 
@@ -19,13 +18,13 @@ export function TextButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
       style={styles.textButton}
     >
       <ThemedText
         fontSize={Typography.fontSize14 * scale}
         fontWeight="semiBold"
-        maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
         style={[
           styles.textButtonLabel,
           {
@@ -45,8 +44,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "center",
     justifyContent: "center",
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
   },
   textButtonLabel: {
     textAlign: "center",

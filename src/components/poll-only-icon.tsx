@@ -1,6 +1,6 @@
+import { SymbolView } from "@/components/symbol-view";
 import { useTheme } from "@/hooks/use-theme";
 import { useLingui } from "@lingui/react/macro";
-import { SymbolView } from "expo-symbols";
 import { StyleSheet, View } from "react-native";
 
 export function PollOnlyIcon() {

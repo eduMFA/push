@@ -1,12 +1,24 @@
+import { SymbolView } from "@/components/symbol-view";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Radii, Spacing, StaticColors, Typography } from "@/constants/theme";
+import {
+  MAX_INLINE_FONT_SCALE,
+  Radii,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 import AddSymbol from "@expo/material-symbols/add.xml";
 import { Button, Text as ExpoText, Host, Icon, Row } from "@expo/ui";
-import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
+import {
+  accessibilityLabel,
+  buttonStyle,
+  controlSize,
+  foregroundStyle,
+  tint,
+} from "@expo/ui/swift-ui/modifiers";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { SymbolView } from "expo-symbols";
 import {
   Platform,
   ScrollView,
@@ -24,10 +36,16 @@ export function EmptyTokenList({
   showAddButton: boolean;
   onAddToken: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const theme = useTheme();
+  const largeText = fontScale > MAX_INLINE_FONT_SCALE;
   const { left, right, bottom } = useSafeAreaInsets();
   const { t } = useLingui();
-  const buttonWidth = Math.min(320, width - left - right - Spacing.xl * 2);
+  const gutter = largeText ? Spacing.md : Spacing.xl;
+  const buttonWidth = Math.min(
+    largeText ? 480 : 320,
+    width - left - right - gutter * 2,
+  );
 
   return (
     <ScrollView
@@ -38,22 +56,23 @@ export function EmptyTokenList({
       contentContainerStyle={[
         styles.noTokenContainer,
         {
-          paddingLeft: left + Spacing.xl,
-          paddingRight: right + Spacing.xl,
+          paddingLeft: left + gutter,
+          paddingRight: right + gutter,
           paddingBottom: bottom + Spacing.xl,
         },
       ]}
     >
-      {height >= 440 && (
+      {height >= 440 && !largeText && (
         <ThemedView type="backgroundSecondary" style={styles.noTokenIcon}>
           <SymbolView
             name={{ ios: "lock.shield", android: "shield_lock" }}
             size={36}
-            tintColor={StaticColors.grey}
+            tintColor={theme.textSecondary}
           />
         </ThemedView>
       )}
       <ThemedText
+        accessibilityRole="header"
         fontSize={Typography.fontSize24}
         fontWeight="semiBold"
         style={styles.noTokenTitle}
@@ -63,7 +82,7 @@ export function EmptyTokenList({
       <ThemedText
         fontSize={Typography.fontSize16}
         fontWeight="light"
-        style={styles.noTokenDescription}
+        style={[styles.noTokenDescription, largeText && styles.wide]}
         themeColor="textSecondary"
       >
         <Trans>
@@ -78,7 +97,9 @@ export function EmptyTokenList({
         >
           <Button
             modifiers={[
-              controlSize("large"),
+              accessibilityLabel(t`Add token`),
+              controlSize(largeText ? "regular" : "large"),
+              tint(theme.branding),
               buttonStyle(
                 isLiquidGlassAvailable()
                   ? "glassProminent"
@@ -88,15 +109,20 @@ export function EmptyTokenList({
             onPress={onAddToken}
             style={{ width: buttonWidth }}
           >
-            <Row alignment="center" spacing={6}>
-              <Icon
-                name={Icon.select({
-                  ios: "plus",
-                  android: AddSymbol,
-                })}
-                accessibilityLabel={t`Add token`}
-              />
-              <ExpoText numberOfLines={1}>{t`Add token`}</ExpoText>
+            <Row
+              alignment="center"
+              spacing={6}
+              modifiers={[foregroundStyle(theme.textOnBranding)]}
+            >
+              {!largeText && (
+                <Icon
+                  name={Icon.select({
+                    ios: "plus",
+                    android: AddSymbol,
+                  })}
+                />
+              )}
+              <ExpoText>{t`Add token`}</ExpoText>
             </Row>
           </Button>
         </Host>
@@ -133,4 +159,5 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     textAlign: "center",
   },
+  wide: { maxWidth: 520 },
 });

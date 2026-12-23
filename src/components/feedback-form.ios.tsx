@@ -1,7 +1,9 @@
 import type { FeedbackFormProps } from "@/components/feedback-form.types";
 import { SETTINGS_LINKS } from "@/constants/settings";
-import { Spacing } from "@/constants/theme";
+import { MAX_SEGMENTED_FONT_SCALE, Spacing } from "@/constants/theme";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useFeedbackForm } from "@/hooks/use-feedback-form";
+import { useTheme } from "@/hooks/use-theme";
 import { openWebLink } from "@/utils/open-links";
 import {
   Button,
@@ -17,6 +19,7 @@ import {
   VStack,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityLabel,
   buttonStyle,
   controlSize,
   font,
@@ -30,11 +33,11 @@ import {
   scrollDismissesKeyboard,
   tag,
   textContentType,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
-import { StyleSheet } from "react-native";
-
-const ERROR_MODIFIERS = [foregroundStyle("#FF3B30")];
+import { isLiquidGlassAvailable } from "expo-glass-effect";
+import { StyleSheet, useWindowDimensions } from "react-native";
 
 export function FeedbackForm({
   onClose,
@@ -42,6 +45,19 @@ export function FeedbackForm({
 }: FeedbackFormProps) {
   const { t } = useLingui();
   const form = useFeedbackForm();
+  const { fontScale } = useWindowDimensions();
+  const theme = useTheme();
+  const { reduceTransparency } = useAccessibility();
+  const buttonModifiers = [
+    buttonStyle(
+      isLiquidGlassAvailable() && !reduceTransparency
+        ? "glassProminent"
+        : "borderedProminent",
+    ),
+    tint(theme.branding),
+    controlSize(fontScale > MAX_SEGMENTED_FONT_SCALE ? "regular" : "large"),
+  ];
+  const errorModifiers = [foregroundStyle(theme.errorBar)];
 
   return (
     <Host style={styles.host} useViewportSizeMeasurement>
@@ -49,18 +65,15 @@ export function FeedbackForm({
         {form.submitted ? (
           <Section>
             <VStack alignment="leading" spacing={Spacing.md}>
-              <Text modifiers={[font({ size: 28, weight: "bold" })]}>
+              <Text modifiers={[font({ textStyle: "title", weight: "bold" })]}>
                 {t`Thank you for your feedback`}
               </Text>
               <Text>{t`Your feedback was submitted successfully.`}</Text>
-              <Button
-                label={t`Done`}
-                modifiers={[
-                  buttonStyle("glassProminent"),
-                  controlSize("large"),
-                ]}
-                onPress={onClose}
-              />
+              <Button modifiers={buttonModifiers} onPress={onClose}>
+                <Text
+                  modifiers={[foregroundStyle(theme.textOnBranding)]}
+                >{t`Done`}</Text>
+              </Button>
             </VStack>
           </Section>
         ) : (
@@ -72,7 +85,7 @@ export function FeedbackForm({
                     <HStack>
                       <Text
                         modifiers={[
-                          font({ size: 28, weight: "bold" }),
+                          font({ textStyle: "title", weight: "bold" }),
                           foregroundStyle({
                             type: "hierarchical",
                             style: "primary",
@@ -96,7 +109,13 @@ export function FeedbackForm({
             >
               <Picker
                 label={t`Feedback type`}
-                modifiers={[pickerStyle("segmented")]}
+                modifiers={[
+                  pickerStyle(
+                    fontScale > MAX_SEGMENTED_FONT_SCALE
+                      ? "inline"
+                      : "segmented",
+                  ),
+                ]}
                 onSelectionChange={form.setFeedbackType}
                 selection={form.feedbackType}
               >
@@ -111,13 +130,16 @@ export function FeedbackForm({
                 maxLength={2000}
                 onTextChange={form.changeMessage}
                 placeholder={t`What would you like us to know?`}
-                modifiers={[lineLimit(5, { reservesSpace: true })]}
+                modifiers={[
+                  accessibilityLabel(t`What would you like us to know?`),
+                  lineLimit(5, { reservesSpace: true }),
+                ]}
               />
               {form.messageError ? (
-                <Text modifiers={ERROR_MODIFIERS}>{form.messageError}</Text>
+                <Text modifiers={errorModifiers}>{form.messageError}</Text>
               ) : null}
               {form.submissionError ? (
-                <Text modifiers={ERROR_MODIFIERS}>{form.submissionError}</Text>
+                <Text modifiers={errorModifiers}>{form.submissionError}</Text>
               ) : null}
               <Toggle
                 isOn={form.includeLogs}
@@ -139,7 +161,10 @@ export function FeedbackForm({
               <TextField
                 onTextChange={form.setName}
                 placeholder={t`Name (optional)`}
-                modifiers={[textContentType("name")]}
+                modifiers={[
+                  accessibilityLabel(t`Name (optional)`),
+                  textContentType("name"),
+                ]}
               />
               <TextField
                 onFocusChange={(focused) => {
@@ -148,12 +173,13 @@ export function FeedbackForm({
                 onTextChange={form.changeEmail}
                 placeholder={t`Email (optional)`}
                 modifiers={[
+                  accessibilityLabel(t`Email (optional)`),
                   keyboardType("email-address"),
                   textContentType("emailAddress"),
                 ]}
               />
               {form.emailError ? (
-                <Text modifiers={ERROR_MODIFIERS}>{form.emailError}</Text>
+                <Text modifiers={errorModifiers}>{form.emailError}</Text>
               ) : null}
             </Section>
             <VStack
@@ -188,16 +214,12 @@ export function FeedbackForm({
                   {t`Privacy policy`}
                 </Text>
               </Button>
-              <Button
-                modifiers={[
-                  buttonStyle("glassProminent"),
-                  controlSize("large"),
-                ]}
-                onPress={form.submit}
-              >
+              <Button modifiers={buttonModifiers} onPress={form.submit}>
                 <HStack modifiers={[frame({ maxWidth: 1000 })]}>
                   <Spacer />
-                  <Text>{t`Submit feedback`}</Text>
+                  <Text
+                    modifiers={[foregroundStyle(theme.textOnBranding)]}
+                  >{t`Submit feedback`}</Text>
                   <Spacer />
                 </HStack>
               </Button>

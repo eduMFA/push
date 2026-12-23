@@ -1,5 +1,5 @@
 import { TokenImage } from "@/components/token-image";
-import { Radii, Spacing } from "@/constants/theme";
+import { MAX_SEGMENTED_FONT_SCALE, Radii, Spacing } from "@/constants/theme";
 import { tokenColorSwatches } from "@/constants/token-color-swatches";
 import { useTheme } from "@/hooks/use-theme";
 import {
@@ -23,7 +23,6 @@ import {
   autocorrectionDisabled,
   foregroundStyle,
   frame,
-  lineLimit,
   menuIndicator,
   padding,
   pickerStyle,
@@ -35,7 +34,12 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
 import type { ReactElement } from "react";
-import { StyleSheet, View, type ColorValue } from "react-native";
+import {
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type ColorValue,
+} from "react-native";
 import { useTokenAppearanceOptions } from "./token-appearance-options";
 import type { TokenEditContentProps } from "./token-edit-content.d";
 
@@ -73,7 +77,7 @@ function AppearancePickerRow<T extends string>({
         label={
           <HStack
             spacing={Spacing.xs}
-            modifiers={[foregroundStyle(valueColor), lineLimit(1)]}
+            modifiers={[foregroundStyle(valueColor)]}
           >
             {selected?.icon}
             <Text>{selected?.label}</Text>
@@ -108,6 +112,9 @@ export function TokenEditContent({
 }: TokenEditContentProps) {
   const { t } = useLingui();
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale > MAX_SEGMENTED_FONT_SCALE;
+  const LabelStack = largeText ? VStack : HStack;
   const { appearance, label } = fields;
   const { color, icon, type } = appearance;
   const { modes, colors, icons } = useTokenAppearanceOptions(
@@ -127,7 +134,7 @@ export function TokenEditContent({
       <Host matchContents={{ vertical: true }} style={styles.modePicker}>
         <Picker
           label={t`Appearance`}
-          modifiers={[pickerStyle("segmented")]}
+          modifiers={[pickerStyle(largeText ? "menu" : "segmented")]}
           selection={type}
           onSelectionChange={(type) =>
             onChange({ appearance: { ...appearance, type } })
@@ -149,7 +156,7 @@ export function TokenEditContent({
           spacing={0}
           modifiers={[padding({ horizontal: Spacing.lg })]}
         >
-          <HStack spacing={Spacing.md} modifiers={[rowFrame]}>
+          <LabelStack spacing={Spacing.md} modifiers={[rowFrame]}>
             <Text
               modifiers={[secondary, accessibilityHidden(true)]}
             >{t`Label`}</Text>
@@ -164,7 +171,7 @@ export function TokenEditContent({
                 textContentType("name"),
               ]}
             />
-          </HStack>
+          </LabelStack>
           {type === "icon" && (
             <>
               <Divider />

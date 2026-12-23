@@ -1,9 +1,9 @@
+import { SymbolView } from "@/components/symbol-view";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Radii, Spacing, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { Trans } from "@lingui/react/macro";
-import { SymbolView } from "expo-symbols";
 import { StyleSheet } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
@@ -42,7 +42,6 @@ export function EmptyTokenSearch({ query }: { query: string }) {
           <ThemedText
             fontSize={Typography.fontSize14}
             fontWeight="semiBold"
-            numberOfLines={1}
             selectable
             style={styles.searchQueryText}
           >
@@ -79,11 +78,11 @@ const styles = StyleSheet.create({
   },
   noResultsWrapper: {
     alignItems: "center",
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
   },
   searchQueryChip: {
-    borderRadius: Radii.pill,
+    borderRadius: Radii.xl,
     marginTop: Spacing.lg,
     maxWidth: "100%",
     paddingHorizontal: Spacing.lg,

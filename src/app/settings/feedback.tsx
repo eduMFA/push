@@ -1,5 +1,6 @@
 import { FeedbackForm } from "@/components/feedback-form";
 import { ThemedView } from "@/components/themed-view";
+import { useAccessibility } from "@/hooks/use-accessibility";
 import { useTheme } from "@/hooks/use-theme";
 import ArrowBackSymbol from "@expo/material-symbols/arrow_back.xml";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
@@ -12,6 +13,7 @@ export default function FeedbackScreen() {
   const router = useRouter();
   const { t } = useLingui();
   const theme = useTheme();
+  const { reduceTransparency } = useAccessibility();
   return (
     <>
       <Stack.Header
@@ -23,13 +25,18 @@ export default function FeedbackScreen() {
       <Stack.Screen.Title>{t`Send feedback`}</Stack.Screen.Title>
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
+          accessibilityLabel={t`Close`}
           icon={process.env.EXPO_OS === "ios" ? "xmark" : ArrowBackSymbol}
           onPress={() => router.back()}
         />
       </Stack.Toolbar>
       <ThemedView
         style={styles.sheet}
-        type={isLiquidGlassAvailable() ? "transparent" : "background"}
+        type={
+          isLiquidGlassAvailable() && !reduceTransparency
+            ? "transparent"
+            : "background"
+        }
       >
         <SafeAreaView edges={["bottom", "left", "right"]} style={styles.sheet}>
           <FeedbackForm onClose={() => router.back()} />

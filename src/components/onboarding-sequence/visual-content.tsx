@@ -1,6 +1,7 @@
+import { SymbolView } from "@/components/symbol-view";
 import { Radii, Spacing, StaticColors } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 import { Image } from "expo-image";
-import { SymbolView } from "expo-symbols";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -34,6 +35,7 @@ export function VisualCardContent({
   index,
   pushUnavailable = false,
 }: VisualCardContentProps) {
+  const theme = useTheme();
   const accentStyle = useMemo(
     () => ({ backgroundColor: accentColor }),
     [accentColor],
@@ -57,7 +59,7 @@ export function VisualCardContent({
                     : { ios: "bell.fill", android: "notifications" }
                 }
                 size={22}
-                tintColor={StaticColors.white}
+                tintColor={theme.textOnBranding}
               />
             </View>
             <View style={styles.notificationCopy}>
@@ -82,7 +84,7 @@ export function VisualCardContent({
             <SymbolView
               name={{ ios: "lock.shield.fill", android: "privacy_tip" }}
               size={24}
-              tintColor={StaticColors.white}
+              tintColor={theme.textOnBranding}
             />
           </View>
           <View style={styles.privacyCopy}>
